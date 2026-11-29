@@ -28,6 +28,8 @@ let dimTimer        = null;
 let renderer = null, scene = null, camera = null, controls = null, clock = null;
 let glbLoaded   = false;
 let glbLoading  = false;
+let startCamPos = null;   // position extracted from Camera_Seat in GLB
+let startCamQuat = null;  // rotation extracted from Camera_Seat in GLB
 let seatNodes   = new Map();
 let selectedId  = null;
 let dimmed      = false;
@@ -329,6 +331,16 @@ async function load3D() {
     scene.add(model);
     matchSeatNodes(model);
     addScreenPlaceholder(model);
+
+    // Extract Camera_Seat position/rotation from GLB
+    model.traverse(obj => {
+      if (obj.name === 'Camera_Seat') {
+        startCamPos  = new THREE.Vector3();
+        startCamQuat = new THREE.Quaternion();
+        obj.getWorldPosition(startCamPos);
+        obj.getWorldQuaternion(startCamQuat);
+      }
+    });
     glbLoaded = true;
     renderer.setAnimationLoop(tick);
   } catch (e) {
@@ -511,9 +523,24 @@ const BG_DIM    = new THREE.Color(0x000000);
 // ── Place camera behind the hall, looking toward screen ──────────────────────
 function placeCameraBehind(seat) {
   if (!camera) return;
-  camera.position.set(seat.position.x * 0.3, EYE_HEIGHT + 1.5, -22);
-  camera.lookAt(SCREEN_CENTER);
-  if (controls) controls.target.copy(SCREEN_CENTER);
+  if (startCamPos && startCamQuat) {
+    // Use the Camera_Seat position/rotation exported from Blender
+    camera.position.copy(startCamPos);
+    camera.quaternion.copy(startCamQuat);
+    // Blender cameras look down -Z; Three.js expects the camera to look toward +Z internally,
+    // so apply a 180° Y-rotation to flip from Blender convention to Three.js convention.
+    camera.rotateY(Math.PI);
+    if (controls) {
+      // Point OrbitControls target along the camera's new look direction
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      controls.target.copy(camera.position.clone().add(fwd.multiplyScalar(10)));
+    }
+  } else {
+    // Fallback: position behind the hall looking toward the screen
+    camera.position.set(seat.position.x * 0.3, EYE_HEIGHT + 1.5, -22);
+    camera.lookAt(SCREEN_CENTER);
+    if (controls) controls.target.copy(SCREEN_CENTER);
+  }
 }
 
 let fadeT    = 0;      // 0 = bright, 1 = dim

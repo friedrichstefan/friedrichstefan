@@ -121,9 +121,8 @@ function seatSVG(cls) {
     <rect x="5" y="24" width="3" height="3" rx="1" fill="${c.shadow}"/>
     <rect x="20" y="24" width="3" height="3" rx="1" fill="${c.shadow}"/>
     <!-- icon overlay -->
-    ${isBlocked  ? `<path d="${xPath}" stroke="#666" stroke-width="2.2" stroke-linecap="round" fill="none"/>` : ''}
+    ${isBlocked    ? `<path d="${xPath}" stroke="#666" stroke-width="2.2" stroke-linecap="round" fill="none"/>` : ''}
     ${isWheelchair ? `<path d="${wcPath}" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linecap="round" fill="none"/>` : ''}
-    ${(!isBlocked && !isWheelchair) ? `<path d="${personPath}" fill="rgba(255,255,255,.55)"/>` : ''}
   </svg>`;
 }
 

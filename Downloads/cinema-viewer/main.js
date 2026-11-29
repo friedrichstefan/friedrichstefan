@@ -220,7 +220,10 @@ function onSeatClick(id) {
 
   // ── Cinematic transition: seat plan zooms in → folds away → 3D fades in → camera flies in from behind ──
 
-  // Phase 1 (0ms): zoom seat map toward clicked seat via CSS transform
+  // Phase 1 (0ms): place camera behind the hall immediately (even if GLB still loading)
+  placeCameraBehind(seat);
+
+  // Phase 2 (0ms): zoom seat map toward clicked seat via CSS transform
   if (selBtn) {
     const mapRect  = $seatMap.getBoundingClientRect();
     const btnRect  = selBtn.getBoundingClientRect();
@@ -234,15 +237,7 @@ function onSeatClick(id) {
     $seatPanel.style.transform  = `perspective(1200px) scale(1.35) translate(${dx}px, ${dy}px)`;
   }
 
-  // Phase 2 (380ms): place camera behind the hall before viewer appears
-  if (glbLoaded) {
-    const behindZ = -22;
-    camera.position.set(seat.position.x * 0.3, EYE_HEIGHT + 1.5, behindZ);
-    camera.lookAt(SCREEN_CENTER);
-    controls.target.copy(SCREEN_CENTER);
-  }
-
-  // Phase 3 (420ms): seat panel tilts/zooms away
+  // Phase 3 (380ms): seat panel tilts/zooms away
   setTimeout(() => {
     $seatPanel.style.transition = '';
     $seatPanel.classList.add('fly-away');
@@ -287,7 +282,42 @@ function updateViewerInfo(seat) {
   document.getElementById('i-dist').textContent = eye.distanceTo(SCREEN_CENTER).toFixed(1) + ' m';
 }
 
-// ── Load 3D model ─────────────────────────────────────────────────────────────
+// ── Switch seat from within 3D view (minimap / prev / next) ──────────────────
+function switchSeat(id) {
+  const seat = seatsData.find(s => s.id === id);
+  if (!seat) return;
+
+  // Update 2D map selection
+  if (selectedId) {
+    const prevBtn = document.querySelector(`.sb[data-id="${selectedId}"]`);
+    if (prevBtn) {
+      const prevSeat = seatsData.find(s => s.id === selectedId);
+      const prevCls = prevSeat?.type === 'wheelchair' ? 'wheelchair' : (prevSeat?.view === 'blocked' ? 'blocked' : prevSeat?.view || 'free');
+      prevBtn.classList.remove('sel');
+      prevBtn.innerHTML = seatSVG(prevCls);
+    }
+    if (glbLoaded) {
+      const prev = seatNodes.get(selectedId);
+      if (prev) prev.visible = true;
+    }
+  }
+  selectedId = id;
+  const selBtn = document.querySelector(`.sb[data-id="${id}"]`);
+  if (selBtn) { selBtn.classList.add('sel'); selBtn.innerHTML = seatSVG('sel'); }
+
+  updateViewerInfo(seat);
+  syncMinimapSelection();
+
+  // Always start from behind, then fly to new seat
+  placeCameraBehind(seat);
+  if (glbLoaded) {
+    if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
+    if (dimmed) { fadeT = 1; startDimFade(false); } else { fadeT = 0; }
+    goToSeat(id);
+  }
+}
+
+
 async function load3D() {
   if (glbLoading || glbLoaded) return;
   glbLoading = true;
@@ -308,15 +338,10 @@ async function load3D() {
   $canvasLoad.classList.add('hidden');
   glbLoading = false;
 
-  // If a seat was already selected while loading, fly in from overhead
+  // If a seat was already selected while loading, fly in from behind
   if (selectedId) {
     const seat = seatsData.find(s => s.id === selectedId);
-    if (seat) {
-      const overhead = new THREE.Vector3(seat.position.x, seat.position.y + 12, seat.position.z + 6);
-      camera.position.copy(overhead);
-      camera.lookAt(SCREEN_CENTER);
-      controls.target.copy(SCREEN_CENTER);
-    }
+    if (seat) placeCameraBehind(seat);
     if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
     if (dimmed) toggleDim();
     goToSeat(selectedId);
@@ -479,6 +504,14 @@ const LIGHTS_DIM    = { amb: 0.06, key: 0.08, fill: 0.04, sideL: 0,   sideR: 0  
 const BG_BRIGHT = new THREE.Color(0x0a0a0f);
 const BG_DIM    = new THREE.Color(0x000000);
 
+// ── Place camera behind the hall, looking toward screen ──────────────────────
+function placeCameraBehind(seat) {
+  if (!camera) return;
+  camera.position.set(seat.position.x * 0.3, EYE_HEIGHT + 1.5, -22);
+  camera.lookAt(SCREEN_CENTER);
+  if (controls) controls.target.copy(SCREEN_CENTER);
+}
+
 let fadeT    = 0;      // 0 = bright, 1 = dim
 let fadeDir  = 0;      // +1 dimming, -1 brightening, 0 idle
 const FADE_SEC = 2.0;
@@ -575,10 +608,16 @@ function loadVideo(filename) {
 // ── Navigate prev/next ────────────────────────────────────────────────────────
 function navigate(dir) {
   if (!selectedId) return;
-  const idx  = seatsData.findIndex(s => s.id === selectedId);
-  const next = seatsData[idx + dir];
+  const available = seatsData.filter(s => s.view !== 'blocked');
+  const idx  = available.findIndex(s => s.id === selectedId);
+  const next = available[idx + dir];
   if (!next) return;
-  onSeatClick(next.id);
+  // If viewer is open, switch seat from 3D; otherwise normal click
+  if ($viewerPanel.classList.contains('visible')) {
+    switchSeat(next.id);
+  } else {
+    onSeatClick(next.id);
+  }
 }
 
 // ── 3D Events ────────────────────────────────────────────────────────────────
@@ -670,7 +709,7 @@ function buildMinimap(seats) {
       btn.dataset.id = s.id;
       btn.title = `Reihe ${s.row}, Platz ${s.number}`;
       if (s.view !== 'blocked') {
-        btn.addEventListener('click', () => { hideMinimap(); onSeatClick(s.id); });
+        btn.addEventListener('click', () => { hideMinimap(); switchSeat(s.id); });
       }
       rowEl.appendChild(btn);
       if (idx === aisleAfter) {

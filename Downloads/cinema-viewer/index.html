@@ -17,7 +17,52 @@
 <body>
 <div id="app">
 
-  <!-- LEFT: Seat selection -->
+  <!-- 3D canvas layer — always present, behind seat panel during transition -->
+  <div id="viewer-panel">
+
+    <div id="viewer-header">
+      <div id="viewer-seat-label">Ansicht von —</div>
+      <div id="viewer-controls">
+        <select id="video-select" class="ctrl-btn">
+          <option value="Avengers_ Doomsday Final Trailer (2026).mp4" selected>Avengers: Doomsday</option>
+          <option value="Dune_ Part Three _ Final Trailer.mp4">Dune: Part Three</option>
+          <option value="Harry Potter and the Philosopher's Stone _ Official Teaser Trailer _ HBO Max.mp4">Harry Potter</option>
+          <option value="Ice Age_ Boiling Point _ Official Trailer _ In Theaters February 5, 2027.mp4">Ice Age: Boiling Point</option>
+        </select>
+        <span class="ctrl-divider"></span>
+        <button class="ctrl-btn icon-btn" id="btn-prev" title="Vorheriger Sitz">‹</button>
+        <button class="ctrl-btn icon-btn" id="btn-next" title="Nächster Sitz">›</button>
+        <span class="ctrl-divider"></span>
+        <button class="ctrl-btn" id="btn-dim">Dim</button>
+        <button class="ctrl-btn close-btn" id="btn-close">✕ Zurück</button>
+      </div>
+    </div>
+
+    <div id="canvas-wrap">
+      <div id="canvas-loading" class="hidden">
+        <div class="spinner"></div>
+        <div>3D-Modell wird geladen…</div>
+      </div>
+    </div>
+
+    <div id="viewer-footer">
+      <div class="footer-row footer-row-stats">
+        <div class="footer-stat"><span class="fs-label">Reihe</span><span class="fs-val" id="i-row">—</span></div>
+        <div class="footer-stat"><span class="fs-label">Platz</span><span class="fs-val" id="i-num">—</span></div>
+        <div class="footer-stat"><span class="fs-label">Typ</span><span class="fs-val" id="i-type">—</span></div>
+        <div class="footer-stat"><span class="fs-label">Sicht</span><span class="fs-val"><span id="i-view" class="vbadge">—</span></span></div>
+        <div class="footer-stat"><span class="fs-label">Abstand</span><span class="fs-val" id="i-dist">—</span></div>
+      </div>
+      <div class="footer-row footer-row-fov">
+        <span class="fs-label">FOV</span>
+        <input type="range" id="fov" min="40" max="90" value="70">
+        <span class="fs-val" id="fov-val">70°</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Seat selection layer — slides away during transition -->
   <div id="seat-panel">
 
     <div id="seat-panel-header">
@@ -53,51 +98,6 @@
       <div id="load-text">Saalplan wird geladen…</div>
     </div>
     <div id="error-box" class="hidden"></div>
-  </div>
-
-  <!-- RIGHT: 3D viewer — hidden until seat selected -->
-  <div id="viewer-panel" class="hidden">
-
-    <div id="viewer-header">
-      <div id="viewer-seat-label">Ansicht von —</div>
-      <div id="viewer-controls">
-        <select id="video-select" class="ctrl-btn">
-          <option value="Avengers_ Doomsday Final Trailer (2026).mp4" selected>Avengers: Doomsday</option>
-          <option value="Dune_ Part Three _ Final Trailer.mp4">Dune: Part Three</option>
-          <option value="Harry Potter and the Philosopher's Stone _ Official Teaser Trailer _ HBO Max.mp4">Harry Potter</option>
-          <option value="Ice Age_ Boiling Point _ Official Trailer _ In Theaters February 5, 2027.mp4">Ice Age: Boiling Point</option>
-        </select>
-        <span class="ctrl-divider"></span>
-        <button class="ctrl-btn icon-btn" id="btn-prev" title="Vorheriger Sitz">‹</button>
-        <button class="ctrl-btn icon-btn" id="btn-next" title="Nächster Sitz">›</button>
-        <span class="ctrl-divider"></span>
-        <button class="ctrl-btn" id="btn-dim">Dim</button>
-        <button class="ctrl-btn close-btn" id="btn-close">✕</button>
-      </div>
-    </div>
-
-    <div id="canvas-wrap">
-      <div id="canvas-loading" class="hidden">
-        <div class="spinner"></div>
-        <div>3D-Modell wird geladen…</div>
-      </div>
-    </div>
-
-    <div id="viewer-footer">
-      <div class="footer-row footer-row-stats">
-        <div class="footer-stat"><span class="fs-label">Reihe</span><span class="fs-val" id="i-row">—</span></div>
-        <div class="footer-stat"><span class="fs-label">Platz</span><span class="fs-val" id="i-num">—</span></div>
-        <div class="footer-stat"><span class="fs-label">Typ</span><span class="fs-val" id="i-type">—</span></div>
-        <div class="footer-stat"><span class="fs-label">Sicht</span><span class="fs-val"><span id="i-view" class="vbadge">—</span></span></div>
-        <div class="footer-stat"><span class="fs-label">Abstand</span><span class="fs-val" id="i-dist">—</span></div>
-      </div>
-      <div class="footer-row footer-row-fov">
-        <span class="fs-label">FOV</span>
-        <input type="range" id="fov" min="40" max="90" value="70">
-        <span class="fs-val" id="fov-val">70°</span>
-      </div>
-    </div>
-
   </div>
 
 </div>

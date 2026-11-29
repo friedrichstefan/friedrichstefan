@@ -27,17 +27,48 @@
 html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,sans-serif; }
 
 /* ── Layout ── */
-#app { display:flex; flex-direction:column; width:100vw; height:100vh; overflow:hidden; }
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
 
-/* ── Seat Panel ── */
+/* ── Viewer Panel — fills entire app, always rendered behind ── */
+#viewer-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s ease;
+}
+#viewer-panel.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Seat Panel — sits on top, transitions away ── */
 #seat-panel {
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  overflow: hidden;
-  position: relative;
+  transform-origin: center 60%;
+  transform: perspective(1200px) rotateX(0deg) scale(1) translateZ(0);
+  opacity: 1;
+  transition: transform 0.9s cubic-bezier(.4,0,.2,1),
+              opacity   0.6s ease;
+  will-change: transform, opacity;
+  z-index: 2;
+}
+#seat-panel.fly-away {
+  transform: perspective(1200px) rotateX(70deg) scale(0.6) translateZ(-200px);
+  opacity: 0;
 }
 
 #seat-panel-header {
@@ -199,32 +230,7 @@ button.sb.sel {
 }
 #error-box.hidden { display:none; }
 
-/* ── Viewer Panel ── */
-#viewer-panel {
-  width: 100%;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--panel-bg);
-  border-top: 2px solid var(--accent);
-  border-left: none;
-  overflow: hidden;
-  /* 16:9 canvas + header ~44px + footer ~90px */
-  --viewer-canvas-h: calc(100vw * 9 / 16);
-  max-height: calc(var(--viewer-canvas-h) + 44px + 90px);
-  transform: translateY(0);
-  opacity: 1;
-  transition: max-height .4s cubic-bezier(.4,0,.2,1),
-              opacity     .35s ease,
-              transform   .4s cubic-bezier(.4,0,.2,1);
-}
-#viewer-panel.hidden {
-  max-height: 0;
-  opacity: 0;
-  transform: translateY(40px);
-  pointer-events: none;
-  border-top: none;
-}
+/* ── Viewer Header / Controls / Footer unchanged ── */
 
 #viewer-header {
   display: flex;
@@ -277,9 +283,8 @@ select.ctrl-btn {
 .close-btn:hover { background:#2a1515; border-color:#aa4444; color:#ef4444; }
 
 #canvas-wrap {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  flex-shrink: 0;
+  flex: 1;
+  min-height: 0;
   position: relative;
   overflow: hidden;
 }
@@ -338,7 +343,16 @@ select.ctrl-btn {
 .vbadge.partial { background: var(--partial-dim); color: var(--partial); }
 .vbadge.blocked { background: var(--blocked-dim); color: var(--blocked); }
 
-/* Responsive: on very small screens, reduce canvas */
-@media (max-width: 500px) {
-  #viewer-panel { --viewer-canvas-h: 56vw; }
+/* Back button — shown when in 3D view */
+#btn-back-2d {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .12s;
+  white-space: nowrap;
 }
+#btn-back-2d:hover { background: #1e1e2a; }

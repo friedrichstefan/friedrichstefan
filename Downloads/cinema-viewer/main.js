@@ -48,6 +48,7 @@ const $loading      = document.getElementById('loading');
 const $loadText     = document.getElementById('load-text');
 const $errorBox     = document.getElementById('error-box');
 const $seatMap      = document.getElementById('seat-map');
+const $seatPanel    = document.getElementById('seat-panel');
 const $selectionBar = document.getElementById('selection-bar');
 const $selId        = document.getElementById('sel-id');
 const $selMeta      = document.getElementById('sel-meta');
@@ -156,36 +157,47 @@ function onSeatClick(id) {
   document.querySelector(`.sb[data-id="${id}"]`)?.classList.add('sel');
   document.querySelector(`.sb[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
-  // Update selection bar
+  // Update selection bar + viewer info
   $selId.textContent = `Reihe ${seat.row}, Platz ${seat.number}`;
   const viewLabel = { free: 'Freie Sicht', partial: 'Eingeschränkt', blocked: 'Belegt' };
   $selMeta.textContent = `${seat.type === 'wheelchair' ? 'Rollstuhl · ' : ''}${viewLabel[seat.view] || seat.view}`;
   $selectionBar.classList.remove('hidden');
-
-  // Open viewer immediately (3D updates as soon as GLB is ready)
-  $viewerPanel.classList.remove('hidden');
-  // Fire resize after transition so Three.js picks up the new canvas size
-  setTimeout(onResize, 420);
   updateViewerInfo(seat);
 
-  // Dim lights + rotate to next video on each seat selection
+  // ── Cinematic transition: seat plan folds away → 3D fades in → camera flies in ──
+  // Phase 1 (0ms): place camera overhead before viewer becomes visible
   if (glbLoaded) {
-    // Cancel any pending dim from a previous click
-    if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
-    // Fade back to bright immediately so user sees the hall in full light
-    if (dimmed) { fadeT = 1; startDimFade(false); } else { fadeT = 0; }
-    goToSeat(id);
-    // After 6s: advance to next film, dim, play
-    dimTimer = setTimeout(() => {
-      dimTimer = null;
-      currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
-      currentVideo = VIDEOS[currentVideoIdx];
-      document.getElementById('video-select').value = currentVideo;
-      if (!dimmed) startDimFade(true);
-      loadVideo(currentVideo);
-    }, 6000);
+    const overhead = new THREE.Vector3(seat.position.x, seat.position.y + 12, seat.position.z + 6);
+    camera.position.copy(overhead);
+    camera.lookAt(SCREEN_CENTER);
+    controls.target.copy(SCREEN_CENTER);
   }
-  // else: load3D() fires this when it finishes
+
+  // Phase 2 (0ms): seat panel tilts/zooms away
+  $seatPanel.classList.add('fly-away');
+
+  // Phase 3 (300ms): 3D viewer fades in
+  setTimeout(() => {
+    $viewerPanel.classList.add('visible');
+    onResize();
+  }, 300);
+
+  // Phase 4 (700ms): camera flies to seat
+  setTimeout(() => {
+    if (glbLoaded) {
+      if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
+      if (dimmed) { fadeT = 1; startDimFade(false); } else { fadeT = 0; }
+      goToSeat(id);
+      dimTimer = setTimeout(() => {
+        dimTimer = null;
+        currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
+        currentVideo = VIDEOS[currentVideoIdx];
+        document.getElementById('video-select').value = currentVideo;
+        if (!dimmed) startDimFade(true);
+        loadVideo(currentVideo);
+      }, 6000);
+    }
+  }, 700);
 }
 
 // ── Update viewer header/footer info ─────────────────────────────────────────
@@ -222,8 +234,15 @@ async function load3D() {
   $canvasLoad.classList.add('hidden');
   glbLoading = false;
 
-  // If a seat was already selected while loading, jump to it now + autoplay
+  // If a seat was already selected while loading, fly in from overhead
   if (selectedId) {
+    const seat = seatsData.find(s => s.id === selectedId);
+    if (seat) {
+      const overhead = new THREE.Vector3(seat.position.x, seat.position.y + 12, seat.position.z + 6);
+      camera.position.copy(overhead);
+      camera.lookAt(SCREEN_CENTER);
+      controls.target.copy(SCREEN_CENTER);
+    }
     if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
     if (dimmed) toggleDim();
     goToSeat(selectedId);
@@ -531,7 +550,11 @@ function setup3DEvents() {
 }
 
 function closeViewer() {
-  $viewerPanel.classList.add('hidden');
+  // Fade out 3D, fly seat panel back in
+  $viewerPanel.classList.remove('visible');
+  setTimeout(() => {
+    $seatPanel.classList.remove('fly-away');
+  }, 150);
   if (videoEl) { videoEl.pause(); }
   if (screenVideoMesh) screenVideoMesh.visible = false;
   if (scene) updateScreenVisibility();

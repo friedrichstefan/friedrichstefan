@@ -89,6 +89,44 @@ async function init() {
   $loading.classList.add('hidden');
 }
 
+// ── Seat SVG icon ─────────────────────────────────────────────────────────────
+function seatSVG(cls) {
+  // Colours per state
+  const C = {
+    free:       { body: '#3d6fa0', top: '#5285bb', shadow: '#1f4870', person: null },
+    partial:    { body: '#686868', top: '#888',    shadow: '#3a3a3a', person: '#aaa' },
+    blocked:    { body: '#2e2e2e', top: '#3a3a3a', shadow: '#1a1a1a', person: '#555' },
+    wheelchair: { body: '#2a5aaa', top: '#3a7acc', shadow: '#133060', person: null },
+    sel:        { body: '#c8982a', top: '#e8b84b', shadow: '#7a5810', person: null },
+  };
+  const c = C[cls] || C.free;
+  const isBlocked  = cls === 'blocked';
+  const isWheelchair = cls === 'wheelchair';
+
+  // Person silhouette path (simple head+torso)
+  const personPath = `M14,10 a3,3 0 1,1 0.001,0 Z M10,19 Q10,14 14,14 Q18,14 18,19 Z`;
+  // Wheelchair icon path
+  const wcPath = `M14,8 a2.5,2.5 0 1,1 0.001,0 Z M11,13 L13,13 L14,17 L18,17 M13,13 L11,19 a4,4 0 1,0 7,0`;
+  // X mark for blocked
+  const xPath = `M10,10 L18,18 M18,10 L10,18`;
+
+  return `<svg viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+    <!-- seat back -->
+    <rect x="3" y="2" width="22" height="16" rx="3" fill="${c.top}"/>
+    <!-- seat back shadow -->
+    <rect x="3" y="14" width="22" height="4" rx="0" fill="${c.shadow}"/>
+    <!-- seat base -->
+    <rect x="3" y="17" width="22" height="8" rx="2" fill="${c.body}"/>
+    <!-- legs -->
+    <rect x="5" y="24" width="3" height="3" rx="1" fill="${c.shadow}"/>
+    <rect x="20" y="24" width="3" height="3" rx="1" fill="${c.shadow}"/>
+    <!-- icon overlay -->
+    ${isBlocked  ? `<path d="${xPath}" stroke="#666" stroke-width="2.2" stroke-linecap="round" fill="none"/>` : ''}
+    ${isWheelchair ? `<path d="${wcPath}" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linecap="round" fill="none"/>` : ''}
+    ${(!isBlocked && !isWheelchair) ? `<path d="${personPath}" fill="rgba(255,255,255,.55)"/>` : ''}
+  </svg>`;
+}
+
 // ── Seat map ──────────────────────────────────────────────────────────────────
 function buildSeatMap(seats) {
   $seatMap.innerHTML = '';
@@ -128,7 +166,7 @@ function buildSeatMap(seats) {
       const btn = document.createElement('button');
       const cls = s.type === 'wheelchair' ? 'wheelchair' : (s.view === 'blocked' ? 'blocked' : s.view);
       btn.className = `sb ${cls}`;
-      btn.textContent = s.number;
+      btn.innerHTML = seatSVG(cls);
       btn.title = `Reihe ${s.row}, Platz ${s.number}`;
       btn.dataset.id = s.id;
       if (s.view !== 'blocked') {
@@ -154,15 +192,25 @@ function onSeatClick(id) {
 
   // Deselect previous in map
   if (selectedId) {
-    document.querySelector(`.sb[data-id="${selectedId}"]`)?.classList.remove('sel');
+    const prevBtn = document.querySelector(`.sb[data-id="${selectedId}"]`);
+    if (prevBtn) {
+      const prevSeat = seatsData.find(s => s.id === selectedId);
+      const prevCls = prevSeat?.type === 'wheelchair' ? 'wheelchair' : (prevSeat?.view === 'blocked' ? 'blocked' : prevSeat?.view || 'free');
+      prevBtn.classList.remove('sel');
+      prevBtn.innerHTML = seatSVG(prevCls);
+    }
     if (glbLoaded) {
       const prev = seatNodes.get(selectedId);
       if (prev) prev.visible = true;
     }
   }
   selectedId = id;
-  document.querySelector(`.sb[data-id="${id}"]`)?.classList.add('sel');
-  document.querySelector(`.sb[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const selBtn = document.querySelector(`.sb[data-id="${id}"]`);
+  if (selBtn) {
+    selBtn.classList.add('sel');
+    selBtn.innerHTML = seatSVG('sel');
+    selBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 
   // Update selection bar + viewer info
   $selId.textContent = `Reihe ${seat.row}, Platz ${seat.number}`;

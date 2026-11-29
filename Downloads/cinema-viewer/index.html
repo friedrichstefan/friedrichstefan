@@ -77,25 +77,48 @@
   <!-- Seat selection layer — slides away during transition -->
   <div id="seat-panel">
 
-    <div id="seat-panel-header">
-      <div id="hall-title">
-        <span id="hall-name">Kinosaal 1</span>
-        <span id="hall-sep">·</span>
-        <span id="hall-film">Sitzplatz wählen</span>
+    <!-- Main scrollable area -->
+    <div id="seat-panel-scroll">
+      <div id="hall-stage">
+
+        <!-- Screen banner -->
+        <div id="screen-banner">
+          <div id="screen-banner-inner">
+            <div id="screen-banner-title">LEINWAND</div>
+            <div id="screen-banner-sub">
+              <span id="hall-name">Kinosaal 1</span>
+              <span id="hall-sep">·</span>
+              <span id="hall-film">Sitzplatz wählen</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seat map -->
+        <div id="seat-map"></div>
+
       </div>
+    </div>
+
+    <!-- Legend bar at bottom -->
+    <div id="legend-bar">
       <div id="legend">
-        <span class="legend-item"><span class="ldot free"></span>Frei</span>
-        <span class="legend-item"><span class="ldot partial"></span>Eingeschränkt</span>
-        <span class="legend-item"><span class="ldot blocked"></span>Belegt</span>
-        <span class="legend-item"><span class="ldot wheelchair"></span>Rollstuhl</span>
+        <span class="legend-item">
+          <span class="legend-seat-icon free"></span>Frei
+        </span>
+        <span class="legend-item">
+          <span class="legend-seat-icon partial"></span>Eingeschränkt
+        </span>
+        <span class="legend-item">
+          <span class="legend-seat-icon blocked"></span>Belegt
+        </span>
+        <span class="legend-item">
+          <span class="legend-seat-icon wheelchair"></span>Rollstuhl
+        </span>
+        <span class="legend-item">
+          <span class="legend-seat-icon sel"></span>Ausgewählt
+        </span>
       </div>
     </div>
-
-    <div id="screen-label">
-      <div id="screen-bar">LEINWAND</div>
-    </div>
-
-    <div id="seat-map"></div>
 
     <div id="selection-bar" class="hidden">
       <div id="selection-info">

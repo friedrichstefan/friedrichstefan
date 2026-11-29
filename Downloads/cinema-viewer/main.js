@@ -62,6 +62,10 @@ const $btnNext      = document.getElementById('btn-next');
 const $btnClose     = document.getElementById('btn-close');
 const $fov          = document.getElementById('fov');
 const $fovVal       = document.getElementById('fov-val');
+const $minimap      = document.getElementById('minimap');
+const $minimapSeats = document.getElementById('minimap-seats');
+const $btnMinimap   = document.getElementById('btn-minimap');
+const $minimapClose = document.getElementById('minimap-close');
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 init();
@@ -79,6 +83,9 @@ async function init() {
     return showError(`Seats konnten nicht geladen werden: ${e.message}`);
   }
   buildSeatMap(seatsData);
+  buildMinimap(seatsData);
+  $btnMinimap.addEventListener('click', showMinimap);
+  $minimapClose.addEventListener('click', hideMinimap);
   $loading.classList.add('hidden');
 }
 
@@ -176,9 +183,11 @@ function onSeatClick(id) {
   // Phase 2 (0ms): seat panel tilts/zooms away
   $seatPanel.classList.add('fly-away');
 
-  // Phase 3 (300ms): 3D viewer fades in
+  // Phase 3 (300ms): 3D viewer fades in, minimap button appears
   setTimeout(() => {
     $viewerPanel.classList.add('visible');
+    $btnMinimap.classList.remove('hidden');
+    syncMinimapSelection();
     onResize();
   }, 300);
 
@@ -552,12 +561,78 @@ function setup3DEvents() {
 function closeViewer() {
   // Fade out 3D, fly seat panel back in
   $viewerPanel.classList.remove('visible');
+  hideMinimap();
+  $btnMinimap.classList.add('hidden');
   setTimeout(() => {
     $seatPanel.classList.remove('fly-away');
   }, 150);
   if (videoEl) { videoEl.pause(); }
   if (screenVideoMesh) screenVideoMesh.visible = false;
   if (scene) updateScreenVisibility();
+}
+
+// ── Minimap ───────────────────────────────────────────────────────────────────
+function buildMinimap(seats) {
+  $minimapSeats.innerHTML = '';
+  const rowMap = new Map();
+  seats.forEach(s => {
+    if (!rowMap.has(s.row)) rowMap.set(s.row, []);
+    rowMap.get(s.row).push(s);
+  });
+  const rowOrder = [...rowMap.keys()].sort((a, b) => a.localeCompare(b));
+  rowOrder.forEach(letter => {
+    const sorted = [...rowMap.get(letter)].sort((a, b) => a.number - b.number);
+    let aisleAfter = -1, maxGap = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      const gap = Math.abs(sorted[i].position.x - sorted[i-1].position.x);
+      if (gap > maxGap) { maxGap = gap; aisleAfter = i - 1; }
+    }
+    if (maxGap < 0.75 * 1.8) aisleAfter = -1;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mm-row';
+    const lbl = document.createElement('div');
+    lbl.className = 'mm-label';
+    lbl.textContent = letter;
+    wrap.appendChild(lbl);
+    const rowEl = document.createElement('div');
+    rowEl.className = 'mm-row-seats';
+    sorted.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      const cls = s.type === 'wheelchair' ? 'wheelchair' : (s.view === 'blocked' ? 'blocked' : s.view);
+      btn.className = `msb ${cls}`;
+      btn.dataset.id = s.id;
+      btn.title = `Reihe ${s.row}, Platz ${s.number}`;
+      if (s.view !== 'blocked') {
+        btn.addEventListener('click', () => { hideMinimap(); onSeatClick(s.id); });
+      }
+      rowEl.appendChild(btn);
+      if (idx === aisleAfter) {
+        const gap = document.createElement('div');
+        gap.className = 'mm-aisle';
+        rowEl.appendChild(gap);
+      }
+    });
+    wrap.appendChild(rowEl);
+    $minimapSeats.appendChild(wrap);
+  });
+}
+
+function syncMinimapSelection() {
+  $minimapSeats.querySelectorAll('.msb').forEach(b => {
+    b.classList.toggle('sel', b.dataset.id === selectedId);
+  });
+}
+
+function showMinimap() {
+  $minimap.classList.remove('hidden');
+  $btnMinimap.classList.add('hidden');
+  syncMinimapSelection();
+}
+
+function hideMinimap() {
+  $minimap.classList.add('hidden');
+  $btnMinimap.classList.remove('hidden');
 }
 
 // ── Resize ────────────────────────────────────────────────────────────────────

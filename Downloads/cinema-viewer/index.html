@@ -43,6 +43,18 @@
         <div class="spinner"></div>
         <div>3D-Modell wird geladen…</div>
       </div>
+      <!-- Mini seat map overlay — visible in 3D view -->
+      <div id="minimap" class="hidden">
+        <div id="minimap-header">
+          <span id="minimap-title">Saalplan</span>
+          <button id="minimap-close" title="Schließen">✕</button>
+        </div>
+        <div id="minimap-body">
+          <div id="minimap-screen"><div id="minimap-screen-bar">LEINWAND</div></div>
+          <div id="minimap-seats"></div>
+        </div>
+      </div>
+      <button id="btn-minimap" class="hidden" title="Sitzplan anzeigen">⊞</button>
     </div>
 
     <div id="viewer-footer">

@@ -1,0 +1,567 @@
+import * as THREE from 'three';
+import { GLTFLoader }    from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ── Config ────────────────────────────────────────────────────────────────────
+const MODEL_FILE  = 'cinema_hall.glb';
+const SEATS_FILE  = 'seats.json';
+let SCREEN_CENTER = new THREE.Vector3(0, 3.7, -0.05);
+const EYE_HEIGHT  = 1.15;
+const ANIM_SEC    = 1.0;
+const MAX_LOOK    = 0.6;
+
+// ── Video state ───────────────────────────────────────────────────────────────
+let videoEl         = null;
+let videoTexture    = null;
+let screenVideoMesh = null;
+const VIDEOS = [
+  'Avengers_ Doomsday Final Trailer (2026).mp4',
+  'Dune_ Part Three _ Final Trailer.mp4',
+  "Harry Potter and the Philosopher's Stone _ Official Teaser Trailer _ HBO Max.mp4",
+  'Ice Age_ Boiling Point _ Official Trailer _ In Theaters February 5, 2027.mp4',
+];
+let currentVideoIdx = 0;
+let currentVideo    = VIDEOS[0];
+let dimTimer        = null;
+
+// ── 3D state ──────────────────────────────────────────────────────────────────
+let renderer = null, scene = null, camera = null, controls = null, clock = null;
+let glbLoaded   = false;
+let glbLoading  = false;
+let seatNodes   = new Map();
+let selectedId  = null;
+let dimmed      = false;
+let lookYaw = 0, lookPitch = 0;
+let ptrDown = false, ptrX = 0, ptrY = 0;
+let eyePos  = new THREE.Vector3();
+
+// Camera animation
+let animT = 1;
+const aFrom = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 70 };
+const aTo   = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 70 };
+
+// ── Seat data ─────────────────────────────────────────────────────────────────
+let seatsData = [];
+
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const $loading      = document.getElementById('loading');
+const $loadText     = document.getElementById('load-text');
+const $errorBox     = document.getElementById('error-box');
+const $seatMap      = document.getElementById('seat-map');
+const $selectionBar = document.getElementById('selection-bar');
+const $selId        = document.getElementById('sel-id');
+const $selMeta      = document.getElementById('sel-meta');
+const $viewerPanel  = document.getElementById('viewer-panel');
+const $viewerLabel  = document.getElementById('viewer-seat-label');
+const $canvasWrap   = document.getElementById('canvas-wrap');
+const $canvasLoad   = document.getElementById('canvas-loading');
+const $btnDim       = document.getElementById('btn-dim');
+const $btnPrev      = document.getElementById('btn-prev');
+const $btnNext      = document.getElementById('btn-next');
+const $btnClose     = document.getElementById('btn-close');
+const $fov          = document.getElementById('fov');
+const $fovVal       = document.getElementById('fov-val');
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+init();
+
+async function init() {
+  // Start loading 3D in background immediately
+  setup3DRenderer();
+  setupLights();
+  setup3DEvents();
+  load3D(); // fire-and-forget, don't await
+
+  try {
+    seatsData = await fetchJSON(SEATS_FILE);
+  } catch (e) {
+    return showError(`Seats konnten nicht geladen werden: ${e.message}`);
+  }
+  buildSeatMap(seatsData);
+  $loading.classList.add('hidden');
+}
+
+// ── Seat map ──────────────────────────────────────────────────────────────────
+function buildSeatMap(seats) {
+  $seatMap.innerHTML = '';
+
+  const rowMap = new Map();
+  seats.forEach(s => {
+    if (!rowMap.has(s.row)) rowMap.set(s.row, []);
+    rowMap.get(s.row).push(s);
+  });
+
+  // Rows: A → J (front to back, screen at top)
+  const rowOrder = [...rowMap.keys()].sort((a, b) => a.localeCompare(b));
+
+  rowOrder.forEach(letter => {
+    const sorted = [...rowMap.get(letter)].sort((a, b) => a.number - b.number);
+
+    // Detect aisle gap
+    let aisleAfter = -1, maxGap = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      const gap = Math.abs(sorted[i].position.x - sorted[i-1].position.x);
+      if (gap > maxGap) { maxGap = gap; aisleAfter = i - 1; }
+    }
+    if (maxGap < 0.75 * 1.8) aisleAfter = -1;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'row-wrap';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'row-label';
+    lbl.textContent = letter;
+    wrap.appendChild(lbl);
+
+    const row = document.createElement('div');
+    row.className = 'seat-row';
+
+    sorted.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      const cls = s.type === 'wheelchair' ? 'wheelchair' : (s.view === 'blocked' ? 'blocked' : s.view);
+      btn.className = `sb ${cls}`;
+      btn.textContent = s.number;
+      btn.title = `Reihe ${s.row}, Platz ${s.number}`;
+      btn.dataset.id = s.id;
+      if (s.view !== 'blocked') {
+        btn.addEventListener('click', () => onSeatClick(s.id));
+      }
+      row.appendChild(btn);
+      if (idx === aisleAfter) {
+        const gap = document.createElement('div');
+        gap.className = 'aisle-gap';
+        row.appendChild(gap);
+      }
+    });
+
+    wrap.appendChild(row);
+    $seatMap.appendChild(wrap);
+  });
+}
+
+// ── Seat click → open/update viewer immediately ───────────────────────────────
+function onSeatClick(id) {
+  const seat = seatsData.find(s => s.id === id);
+  if (!seat) return;
+
+  // Deselect previous in map
+  if (selectedId) {
+    document.querySelector(`.sb[data-id="${selectedId}"]`)?.classList.remove('sel');
+    if (glbLoaded) {
+      const prev = seatNodes.get(selectedId);
+      if (prev) prev.visible = true;
+    }
+  }
+  selectedId = id;
+  document.querySelector(`.sb[data-id="${id}"]`)?.classList.add('sel');
+  document.querySelector(`.sb[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+  // Update selection bar
+  $selId.textContent = `Reihe ${seat.row}, Platz ${seat.number}`;
+  const viewLabel = { free: 'Freie Sicht', partial: 'Eingeschränkt', blocked: 'Belegt' };
+  $selMeta.textContent = `${seat.type === 'wheelchair' ? 'Rollstuhl · ' : ''}${viewLabel[seat.view] || seat.view}`;
+  $selectionBar.classList.remove('hidden');
+
+  // Open viewer immediately (3D updates as soon as GLB is ready)
+  $viewerPanel.classList.remove('hidden');
+  // Fire resize after transition so Three.js picks up the new canvas size
+  setTimeout(onResize, 420);
+  updateViewerInfo(seat);
+
+  // Dim lights + rotate to next video on each seat selection
+  if (glbLoaded) {
+    // Cancel any pending dim from a previous click
+    if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
+    // Fade back to bright immediately so user sees the hall in full light
+    if (dimmed) { fadeT = 1; startDimFade(false); } else { fadeT = 0; }
+    goToSeat(id);
+    // After 6s: advance to next film, dim, play
+    dimTimer = setTimeout(() => {
+      dimTimer = null;
+      currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
+      currentVideo = VIDEOS[currentVideoIdx];
+      document.getElementById('video-select').value = currentVideo;
+      if (!dimmed) startDimFade(true);
+      loadVideo(currentVideo);
+    }, 6000);
+  }
+  // else: load3D() fires this when it finishes
+}
+
+// ── Update viewer header/footer info ─────────────────────────────────────────
+function updateViewerInfo(seat) {
+  $viewerLabel.textContent = `Ansicht von Reihe ${seat.row}, Platz ${seat.number}`;
+  document.getElementById('i-row').textContent  = seat.row;
+  document.getElementById('i-num').textContent  = seat.number;
+  document.getElementById('i-type').textContent = seat.type;
+  const badge = document.getElementById('i-view');
+  badge.textContent = seat.view;
+  badge.className = `vbadge ${seat.view}`;
+  const eye = new THREE.Vector3(seat.position.x, seat.position.y + EYE_HEIGHT, seat.position.z);
+  document.getElementById('i-dist').textContent = eye.distanceTo(SCREEN_CENTER).toFixed(1) + ' m';
+}
+
+// ── Load 3D model ─────────────────────────────────────────────────────────────
+async function load3D() {
+  if (glbLoading || glbLoaded) return;
+  glbLoading = true;
+
+  try {
+    const model = await loadGLB(MODEL_FILE);
+    scene.add(model);
+    matchSeatNodes(model);
+    addScreenPlaceholder(model);
+    glbLoaded = true;
+    renderer.setAnimationLoop(tick);
+  } catch (e) {
+    $canvasLoad.innerHTML = `<span style="color:#e05555">3D-Modell konnte nicht geladen werden: ${e.message}</span>`;
+    glbLoading = false;
+    return;
+  }
+
+  $canvasLoad.classList.add('hidden');
+  glbLoading = false;
+
+  // If a seat was already selected while loading, jump to it now + autoplay
+  if (selectedId) {
+    if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
+    if (dimmed) toggleDim();
+    goToSeat(selectedId);
+    dimTimer = setTimeout(() => {
+      dimTimer = null;
+      currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
+      currentVideo = VIDEOS[currentVideoIdx];
+      document.getElementById('video-select').value = currentVideo;
+      if (!dimmed) startDimFade(true);
+      loadVideo(currentVideo);
+    }, 6000);
+  }
+}
+
+// ── 3D Renderer setup ─────────────────────────────────────────────────────────
+function setup3DRenderer() {
+  clock  = new THREE.Clock();
+  scene  = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0f);
+  scene.fog = new THREE.FogExp2(0x0a0a0f, 0.012);
+
+  camera = new THREE.PerspectiveCamera(70, 1, 0.1, 500);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 3));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  $canvasWrap.appendChild(renderer.domElement);
+
+  onResize();
+  window.addEventListener('resize', onResize);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enabled = false;
+  // Show loading spinner in canvas area until GLB is ready
+  $canvasLoad.classList.remove('hidden');
+}
+
+// ── Lights ────────────────────────────────────────────────────────────────────
+function setupLights() {
+  const add = (l, name) => { l.name = name; scene.add(l); };
+  add(new THREE.AmbientLight(0xfff4e0, 0.7), 'amb');
+  const key = new THREE.DirectionalLight(0xfff4e0, 1.2);
+  key.position.set(0, 10, 10);
+  add(key, 'key');
+  const fill = new THREE.PointLight(0xff9955, 0.8, 30);
+  fill.position.set(0, 5, -10);
+  add(fill, 'fill');
+  const sl = new THREE.PointLight(0xaaccff, 0.4, 25);
+  sl.position.set(-8, 4, -5);
+  add(sl, 'sideL');
+  const sr = sl.clone(); sr.position.set(8, 4, -5);
+  add(sr, 'sideR');
+}
+
+// ── Load helpers ──────────────────────────────────────────────────────────────
+function fetchJSON(url) {
+  return fetch(url).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+}
+
+function loadGLB(url) {
+  return new Promise((res, rej) => {
+    new GLTFLoader().load(url, g => res(g.scene), undefined, rej);
+  });
+}
+
+function matchSeatNodes(root) {
+  const ids = new Set(seatsData.map(s => s.id));
+  root.traverse(obj => {
+    if (ids.has(obj.name) && !seatNodes.has(obj.name)) seatNodes.set(obj.name, obj);
+  });
+  console.log(`Seat nodes matched: ${seatNodes.size}/${seatsData.length}`);
+}
+
+// ── Screen placeholder ────────────────────────────────────────────────────────
+function addScreenPlaceholder(root) {
+  let screenMesh = null;
+  root.traverse(o => { if (o.name === 'screen' && o.isMesh) screenMesh = o; });
+
+  // Seats at z=-2.5..-11.5, screen front at z=-0.035
+  // Video plane between seats and screen → z slightly more negative than screen
+  const videoZ = -0.07;
+  SCREEN_CENTER.set(0, 3.7, -0.05);
+
+  const makeMat = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+
+  const placeholder = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), makeMat(0x1a2a4a));
+  placeholder.name = 'screenPlaceholder';
+  placeholder.rotation.y = Math.PI;
+  placeholder.position.set(0, 3.7, videoZ);
+  placeholder.visible = false;
+  scene.add(placeholder);
+
+  screenVideoMesh = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), makeMat(0x111111));
+  screenVideoMesh.name = 'screenVideo';
+  screenVideoMesh.rotation.y = Math.PI;
+  screenVideoMesh.position.set(0, 3.7, videoZ - 0.005);
+  screenVideoMesh.visible = false;
+  scene.add(screenVideoMesh);
+
+  scene.userData.screenMesh        = screenMesh;
+  scene.userData.screenPlaceholder = placeholder;
+}
+
+// ── Go to seat (3D only) ──────────────────────────────────────────────────────
+function goToSeat(id) {
+  const seat = seatsData.find(s => s.id === id);
+  if (!seat || !glbLoaded) return;
+
+  // Hide seat mesh under camera, show previous
+  seatNodes.forEach((node, nid) => { node.visible = nid !== id; });
+
+  eyePos.set(seat.position.x, seat.position.y + EYE_HEIGHT, seat.position.z);
+  moveCameraTo(eyePos, SCREEN_CENTER, parseFloat($fov.value));
+  lookYaw = 0; lookPitch = 0;
+  controls.enabled = false;
+}
+
+// ── Camera animation ──────────────────────────────────────────────────────────
+function moveCameraTo(pos, tgt, fov) {
+  aFrom.pos.copy(camera.position);
+  aFrom.tgt.copy(controls.target);
+  aFrom.fov = camera.fov;
+  aTo.pos.copy(pos);
+  aTo.tgt.copy(tgt);
+  aTo.fov = fov;
+  animT = 0;
+}
+
+function tickAnim(dt) {
+  if (animT >= 1) return;
+  animT = Math.min(animT + dt / ANIM_SEC, 1);
+  const t = smoothstep(animT);
+  camera.position.lerpVectors(aFrom.pos, aTo.pos, t);
+  controls.target.lerpVectors(aFrom.tgt, aTo.tgt, t);
+  camera.fov = THREE.MathUtils.lerp(aFrom.fov, aTo.fov, t);
+  camera.updateProjectionMatrix();
+  camera.lookAt(controls.target);
+}
+
+function smoothstep(t) { return t * t * (3 - 2 * t); }
+
+// ── Look-around ───────────────────────────────────────────────────────────────
+function applyLookAround() {
+  const base    = new THREE.Vector3().subVectors(SCREEN_CENTER, eyePos).normalize();
+  const baseYaw = Math.atan2(base.x, base.z);
+  const basePitch = Math.asin(THREE.MathUtils.clamp(base.y, -1, 1));
+  const yaw   = baseYaw   + lookYaw;
+  const pitch = basePitch + lookPitch;
+  const cosp  = Math.cos(pitch);
+  const dir   = new THREE.Vector3(Math.sin(yaw) * cosp, Math.sin(pitch), Math.cos(yaw) * cosp);
+  camera.position.copy(eyePos);
+  camera.lookAt(eyePos.clone().add(dir));
+}
+
+// ── Dim lights (smooth fade) ──────────────────────────────────────────────────
+const LIGHTS_BRIGHT = { amb: 0.7,  key: 1.2,  fill: 0.8, sideL: 0.4, sideR: 0.4 };
+const LIGHTS_DIM    = { amb: 0.06, key: 0.08, fill: 0.04, sideL: 0,   sideR: 0   };
+const BG_BRIGHT = new THREE.Color(0x0a0a0f);
+const BG_DIM    = new THREE.Color(0x000000);
+
+let fadeT    = 0;      // 0 = bright, 1 = dim
+let fadeDir  = 0;      // +1 dimming, -1 brightening, 0 idle
+const FADE_SEC = 2.0;
+
+function startDimFade(toDim) {
+  dimmed = toDim;
+  $btnDim.classList.toggle('on', dimmed);
+  fadeDir = toDim ? 1 : -1;
+  if (toDim && fadeT >= 1) return;   // already dim
+  if (!toDim && fadeT <= 0) return;  // already bright
+}
+
+function toggleDim() { startDimFade(!dimmed); }
+
+function tickFade(dt) {
+  if (fadeDir === 0) return;
+  fadeT = THREE.MathUtils.clamp(fadeT + fadeDir * dt / FADE_SEC, 0, 1);
+  const t = smoothstep(fadeT);
+
+  const lerp = (a, b) => a + (b - a) * t;
+  for (const name of ['amb', 'key', 'fill', 'sideL', 'sideR']) {
+    const obj = scene.getObjectByName(name);
+    if (obj) obj.intensity = lerp(LIGHTS_BRIGHT[name], LIGHTS_DIM[name]);
+  }
+  scene.background.lerpColors(BG_BRIGHT, BG_DIM, t);
+  scene.fog.color.lerpColors(BG_BRIGHT, BG_DIM, t);
+
+  if (fadeT === 1 || fadeT === 0) fadeDir = 0;
+  updateScreenVisibility();
+}
+
+function updateScreenVisibility() {
+  const videoActive = screenVideoMesh?.visible;
+  const ph = scene.userData.screenPlaceholder;
+  const sm = scene.userData.screenMesh;
+  if (ph) ph.visible = dimmed && !videoActive;
+  if (sm) sm.visible = !dimmed && !videoActive;
+}
+
+// ── Video ─────────────────────────────────────────────────────────────────────
+function loadVideo(filename) {
+  if (!filename) {
+    if (screenVideoMesh) screenVideoMesh.visible = false;
+    if (videoEl) { videoEl.pause(); videoEl.src = ''; }
+    updateScreenVisibility();
+    return;
+  }
+
+  if (!videoEl) {
+    videoEl = document.createElement('video');
+    videoEl.loop = true;
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    videoEl.style.display = 'none';
+    document.body.appendChild(videoEl);
+  }
+
+  videoEl.pause();
+  videoEl.removeAttribute('src');
+  videoEl.load();
+
+  if (videoTexture) { videoTexture.dispose(); videoTexture = null; }
+  if (screenVideoMesh.material.map) {
+    screenVideoMesh.material.map = null;
+    screenVideoMesh.material.needsUpdate = true;
+  }
+
+  screenVideoMesh.visible = true;
+  screenVideoMesh.material.color.set(0x111111);
+  if (!dimmed) toggleDim();
+  updateScreenVisibility();
+
+  videoEl.addEventListener('playing', () => {
+    if (videoTexture) videoTexture.dispose();
+    videoTexture = new THREE.VideoTexture(videoEl);
+    videoTexture.colorSpace = THREE.SRGBColorSpace;
+    screenVideoMesh.material.map = videoTexture;
+    screenVideoMesh.material.color.set(0xffffff);
+    screenVideoMesh.material.needsUpdate = true;
+  }, { once: true });
+
+  videoEl.src = filename;
+  videoEl.load();
+  videoEl.play().catch(() => {
+    videoEl.muted = true;
+    videoEl.play().catch(e => console.error('Video play failed:', e));
+  });
+
+  document.addEventListener('click', () => {
+    if (videoEl && !videoEl.paused) videoEl.muted = false;
+  }, { once: true });
+}
+
+// ── Navigate prev/next ────────────────────────────────────────────────────────
+function navigate(dir) {
+  if (!selectedId) return;
+  const idx  = seatsData.findIndex(s => s.id === selectedId);
+  const next = seatsData[idx + dir];
+  if (!next) return;
+  onSeatClick(next.id);
+}
+
+// ── 3D Events ────────────────────────────────────────────────────────────────
+function setup3DEvents() {
+  $btnDim.addEventListener('click', toggleDim);
+  $btnPrev.addEventListener('click', () => navigate(-1));
+  $btnNext.addEventListener('click', () => navigate(1));
+  $btnClose.addEventListener('click', closeViewer);
+  document.getElementById('video-select').addEventListener('change', e => {
+    const idx = VIDEOS.indexOf(e.target.value);
+    if (idx !== -1) currentVideoIdx = idx;
+    currentVideo = e.target.value || VIDEOS[0];
+    loadVideo(currentVideo);
+  });
+
+  $fov.addEventListener('input', () => {
+    const v = +$fov.value;
+    $fovVal.textContent = v + '°';
+    camera.fov = v;
+    camera.updateProjectionMatrix();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!$viewerPanel.classList.contains('hidden')) {
+      if (e.key === 'ArrowLeft')  navigate(-1);
+      if (e.key === 'ArrowRight') navigate(1);
+      if (e.key === 'Escape')     closeViewer();
+    }
+  });
+
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => {
+    ptrDown = true; ptrX = e.clientX; ptrY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointerup', () => { ptrDown = false; });
+  el.addEventListener('pointermove', e => {
+    if (!ptrDown) return;
+    lookYaw   = THREE.MathUtils.clamp(lookYaw   - (e.clientX - ptrX) * 0.004, -MAX_LOOK, MAX_LOOK);
+    lookPitch = THREE.MathUtils.clamp(lookPitch + (e.clientY - ptrY) * 0.003, -MAX_LOOK, MAX_LOOK);
+    ptrX = e.clientX; ptrY = e.clientY;
+  });
+}
+
+function closeViewer() {
+  $viewerPanel.classList.add('hidden');
+  if (videoEl) { videoEl.pause(); }
+  if (screenVideoMesh) screenVideoMesh.visible = false;
+  if (scene) updateScreenVisibility();
+}
+
+// ── Resize ────────────────────────────────────────────────────────────────────
+function onResize() {
+  if (!renderer) return;
+  const w = $canvasWrap.clientWidth, h = $canvasWrap.clientHeight;
+  if (w === 0 || h === 0) return;
+  const dpr = Math.min(devicePixelRatio, 3);
+  // setSize with updateStyle=true: three.js sets canvas CSS size AND internal buffer
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, true);
+  if (camera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
+}
+
+// ── Render loop ───────────────────────────────────────────────────────────────
+function tick() {
+  const dt = clock.getDelta();
+  tickAnim(dt);
+  tickFade(dt);
+  if (animT >= 1) applyLookAround();
+  if (videoTexture) videoTexture.needsUpdate = true;
+  renderer.render(scene, camera);
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function showError(msg) {
+  $loading.classList.add('hidden');
+  $errorBox.textContent = msg;
+  $errorBox.classList.remove('hidden');
+}

@@ -262,8 +262,10 @@ function onSeatClick(id) {
         currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
         currentVideo = VIDEOS[currentVideoIdx];
         document.getElementById('video-select').value = currentVideo;
-        if (!dimmed) startDimFade(true);
-        loadVideo(currentVideo);
+        loadVideo(currentVideo);               // load still first
+        setTimeout(() => {
+          if (!dimmed) startDimFade(true);     // dim + play after brief preload
+        }, 800);
       }, 6000);
     }
   }, 700);
@@ -350,8 +352,10 @@ async function load3D() {
       currentVideoIdx = (currentVideoIdx + 1) % VIDEOS.length;
       currentVideo = VIDEOS[currentVideoIdx];
       document.getElementById('video-select').value = currentVideo;
-      if (!dimmed) startDimFade(true);
       loadVideo(currentVideo);
+      setTimeout(() => {
+        if (!dimmed) startDimFade(true);
+      }, 800);
     }, 6000);
   }
 }
@@ -520,8 +524,26 @@ function startDimFade(toDim) {
   dimmed = toDim;
   $btnDim.classList.toggle('on', dimmed);
   fadeDir = toDim ? 1 : -1;
-  if (toDim && fadeT >= 1) return;   // already dim
-  if (!toDim && fadeT <= 0) return;  // already bright
+  if (toDim && fadeT >= 1) return;
+  if (!toDim && fadeT <= 0) return;
+
+  if (toDim && videoEl && videoEl.dataset.readyToPlay === 'true') {
+    // Start video when lights begin to dim
+    videoEl.dataset.readyToPlay = 'false';
+    videoEl.play().catch(() => {
+      videoEl.muted = true;
+      videoEl.play().catch(e => console.error('Video play failed:', e));
+    });
+    videoEl.addEventListener('playing', () => {
+      if (screenVideoMesh) {
+        screenVideoMesh.material.color.set(0xffffff);
+        screenVideoMesh.material.needsUpdate = true;
+      }
+    }, { once: true });
+  }
+  if (!toDim && videoEl) {
+    videoEl.pause();
+  }
 }
 
 function toggleDim() { startDimFade(!dimmed); }
@@ -581,24 +603,23 @@ function loadVideo(filename) {
 
   screenVideoMesh.visible = true;
   screenVideoMesh.material.color.set(0x111111);
-  if (!dimmed) toggleDim();
   updateScreenVisibility();
 
-  videoEl.addEventListener('playing', () => {
+  // Seek to first frame and show as still — do NOT play yet
+  videoEl.src = filename;
+  videoEl.load();
+
+  videoEl.addEventListener('loadeddata', () => {
+    // Show first frame as still image via VideoTexture (paused)
     if (videoTexture) videoTexture.dispose();
     videoTexture = new THREE.VideoTexture(videoEl);
     videoTexture.colorSpace = THREE.SRGBColorSpace;
     screenVideoMesh.material.map = videoTexture;
-    screenVideoMesh.material.color.set(0xffffff);
+    screenVideoMesh.material.color.set(0x888888); // slightly dim until playing
     screenVideoMesh.material.needsUpdate = true;
+    // mark as ready to play when dimming starts
+    videoEl.dataset.readyToPlay = 'true';
   }, { once: true });
-
-  videoEl.src = filename;
-  videoEl.load();
-  videoEl.play().catch(() => {
-    videoEl.muted = true;
-    videoEl.play().catch(e => console.error('Video play failed:', e));
-  });
 
   document.addEventListener('click', () => {
     if (videoEl && !videoEl.paused) videoEl.muted = false;

@@ -42,32 +42,48 @@ let animT = 1;
 const aFrom = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 70 };
 const aTo   = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 70 };
 
+// ── Gamepad state ─────────────────────────────────────────────────────────────
+let gamepadIndex    = -1;
+let gpPrevButtons   = [];
+const GP_DEADZONE   = 0.12;
+const GP_LOOK_SPEED = 0.018;
+
+// ── Touch joystick state ──────────────────────────────────────────────────────
+let joystickActive  = false;
+let joystickTouchId = null;
+let joystickOriginX = 0, joystickOriginY = 0;
+const JOYSTICK_RADIUS = 50;
+const JOYSTICK_LOOK_SPEED = 0.004;
+
 // ── Seat data ─────────────────────────────────────────────────────────────────
 let seatsData = [];
 
 // ── DOM ───────────────────────────────────────────────────────────────────────
-const $loading      = document.getElementById('loading');
-const $loadText     = document.getElementById('load-text');
-const $errorBox     = document.getElementById('error-box');
-const $seatMap      = document.getElementById('seat-map');
-const $seatPanel    = document.getElementById('seat-panel');
-const $selectionBar = document.getElementById('selection-bar');
-const $selId        = document.getElementById('sel-id');
-const $selMeta      = document.getElementById('sel-meta');
-const $viewerPanel  = document.getElementById('viewer-panel');
-const $viewerLabel  = document.getElementById('viewer-seat-label');
-const $canvasWrap   = document.getElementById('canvas-wrap');
-const $canvasLoad   = document.getElementById('canvas-loading');
-const $btnDim       = document.getElementById('btn-dim');
-const $btnPrev      = document.getElementById('btn-prev');
-const $btnNext      = document.getElementById('btn-next');
-const $btnClose     = document.getElementById('btn-close');
-const $fov          = document.getElementById('fov');
-const $fovVal       = document.getElementById('fov-val');
-const $minimap      = document.getElementById('minimap');
-const $minimapSeats = document.getElementById('minimap-seats');
-const $btnMinimap   = document.getElementById('btn-minimap');
-const $minimapClose = document.getElementById('minimap-close');
+const $loading        = document.getElementById('loading');
+const $loadText       = document.getElementById('load-text');
+const $errorBox       = document.getElementById('error-box');
+const $seatMap        = document.getElementById('seat-map');
+const $seatPanel      = document.getElementById('seat-panel');
+const $selectionBar   = document.getElementById('selection-bar');
+const $selId          = document.getElementById('sel-id');
+const $selMeta        = document.getElementById('sel-meta');
+const $viewerPanel    = document.getElementById('viewer-panel');
+const $viewerLabel    = document.getElementById('viewer-seat-label');
+const $canvasWrap     = document.getElementById('canvas-wrap');
+const $canvasLoad     = document.getElementById('canvas-loading');
+const $btnDim         = document.getElementById('btn-dim');
+const $btnPrev        = document.getElementById('btn-prev');
+const $btnNext        = document.getElementById('btn-next');
+const $btnClose       = document.getElementById('btn-close');
+const $fov            = document.getElementById('fov');
+const $fovVal         = document.getElementById('fov-val');
+const $minimap        = document.getElementById('minimap');
+const $minimapSeats   = document.getElementById('minimap-seats');
+const $btnMinimap     = document.getElementById('btn-minimap');
+const $minimapClose   = document.getElementById('minimap-close');
+const $lookJoystick   = document.getElementById('look-joystick');
+const $joystickThumb  = document.getElementById('look-joystick-thumb');
+const $gamepadIndicator = document.getElementById('gamepad-indicator');
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 init();
@@ -77,6 +93,8 @@ async function init() {
   setup3DRenderer();
   setupLights();
   setup3DEvents();
+  setupJoystick();
+  setupGamepad();
   load3D(); // fire-and-forget, don't await
 
   try {
@@ -249,6 +267,10 @@ function onSeatClick(id) {
   setTimeout(() => {
     $viewerPanel.classList.add('visible');
     $btnMinimap.classList.remove('hidden');
+    // Show joystick on touch-primary devices
+    if (window.matchMedia('(hover: none)').matches) {
+      $lookJoystick.classList.remove('hidden');
+    }
     syncMinimapSelection();
     onResize();
   }, 680);
@@ -689,15 +711,25 @@ function setup3DEvents() {
   });
 
   window.addEventListener('keydown', e => {
-    if (!$viewerPanel.classList.contains('hidden')) {
+    if ($viewerPanel.classList.contains('visible')) {
       if (e.key === 'ArrowLeft')  navigate(-1);
       if (e.key === 'ArrowRight') navigate(1);
       if (e.key === 'Escape')     closeViewer();
+      if (e.key === 'd' || e.key === 'D') toggleDim();
+      if (e.key === 'm' || e.key === 'M') {
+        $minimap.classList.contains('hidden') ? showMinimap() : hideMinimap();
+      }
     }
   });
 
   const el = renderer.domElement;
+  // Prevent default touch actions (scroll, zoom) on the 3D canvas
+  el.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchmove',  e => { e.preventDefault(); }, { passive: false });
+
   el.addEventListener('pointerdown', e => {
+    // Ignore touches that land on the joystick element
+    if (e.target === $lookJoystick || $lookJoystick.contains(e.target)) return;
     ptrDown = true; ptrX = e.clientX; ptrY = e.clientY;
     el.setPointerCapture(e.pointerId);
   });
@@ -715,6 +747,7 @@ function closeViewer() {
   $viewerPanel.classList.remove('visible');
   hideMinimap();
   $btnMinimap.classList.add('hidden');
+  $lookJoystick.classList.add('hidden');
   setTimeout(() => {
     $seatPanel.style.transform = '';
     $seatPanel.classList.remove('fly-away');
@@ -805,6 +838,7 @@ function tick() {
   const dt = clock.getDelta();
   tickAnim(dt);
   tickFade(dt);
+  tickGamepad(dt);
   if (animT >= 1) applyLookAround();
   if (videoTexture) videoTexture.needsUpdate = true;
   renderer.render(scene, camera);
@@ -815,4 +849,147 @@ function showError(msg) {
   $loading.classList.add('hidden');
   $errorBox.textContent = msg;
   $errorBox.classList.remove('hidden');
+}
+
+// ── Touch joystick ────────────────────────────────────────────────────────────
+function setupJoystick() {
+  $lookJoystick.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    joystickActive  = true;
+    joystickTouchId = t.identifier;
+    const r = $lookJoystick.getBoundingClientRect();
+    joystickOriginX = r.left + r.width  / 2;
+    joystickOriginY = r.top  + r.height / 2;
+    updateJoystickThumb(t.clientX, t.clientY);
+  }, { passive: false });
+
+  $lookJoystick.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (!joystickActive) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier !== joystickTouchId) continue;
+      const dx = t.clientX - joystickOriginX;
+      const dy = t.clientY - joystickOriginY;
+      const dist = Math.min(Math.hypot(dx, dy), JOYSTICK_RADIUS);
+      const angle = Math.atan2(dy, dx);
+      const nx = Math.cos(angle) * dist / JOYSTICK_RADIUS;
+      const ny = Math.sin(angle) * dist / JOYSTICK_RADIUS;
+
+      lookYaw   = THREE.MathUtils.clamp(lookYaw   - nx * JOYSTICK_LOOK_SPEED * dist, -MAX_LOOK, MAX_LOOK);
+      lookPitch = THREE.MathUtils.clamp(lookPitch + ny * JOYSTICK_LOOK_SPEED * dist, -MAX_LOOK, MAX_LOOK);
+
+      updateJoystickThumb(t.clientX, t.clientY);
+    }
+  }, { passive: false });
+
+  const endJoystick = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joystickTouchId) {
+        joystickActive = false;
+        joystickTouchId = null;
+        $joystickThumb.style.transform = 'translate(-50%, -50%)';
+      }
+    }
+  };
+  $lookJoystick.addEventListener('touchend',    endJoystick, { passive: false });
+  $lookJoystick.addEventListener('touchcancel', endJoystick, { passive: false });
+}
+
+function updateJoystickThumb(cx, cy) {
+  const r   = $lookJoystick.getBoundingClientRect();
+  const ox  = r.left + r.width  / 2;
+  const oy  = r.top  + r.height / 2;
+  const dx  = cx - ox;
+  const dy  = cy - oy;
+  const dist = Math.min(Math.hypot(dx, dy), JOYSTICK_RADIUS);
+  const angle = Math.atan2(dy, dx);
+  const tx  = Math.cos(angle) * dist;
+  const ty  = Math.sin(angle) * dist;
+  $joystickThumb.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px))`;
+}
+
+// ── Gamepad ───────────────────────────────────────────────────────────────────
+function setupGamepad() {
+  window.addEventListener('gamepadconnected', e => {
+    gamepadIndex = e.gamepad.index;
+    gpPrevButtons = new Array(e.gamepad.buttons.length).fill(false);
+    $gamepadIndicator.classList.remove('hidden');
+    console.log('Gamepad verbunden:', e.gamepad.id);
+  });
+  window.addEventListener('gamepaddisconnected', e => {
+    if (e.gamepad.index === gamepadIndex) {
+      gamepadIndex = -1;
+      $gamepadIndicator.classList.add('hidden');
+      console.log('Gamepad getrennt');
+    }
+  });
+}
+
+function tickGamepad(dt) {
+  if (gamepadIndex < 0) return;
+
+  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = gamepads[gamepadIndex];
+  if (!gp) return;
+
+  const inViewer = $viewerPanel.classList.contains('visible');
+
+  // ── Sticks (look-around in 3D viewer) ──
+  if (inViewer && animT >= 1) {
+    const lx = applyDeadzone(gp.axes[2] ?? 0);  // right stick X
+    const ly = applyDeadzone(gp.axes[3] ?? 0);  // right stick Y
+    if (lx !== 0 || ly !== 0) {
+      lookYaw   = THREE.MathUtils.clamp(lookYaw   - lx * GP_LOOK_SPEED, -MAX_LOOK, MAX_LOOK);
+      lookPitch = THREE.MathUtils.clamp(lookPitch + ly * GP_LOOK_SPEED, -MAX_LOOK, MAX_LOOK);
+    }
+  }
+
+  // ── Buttons (edge-triggered) ──
+  gp.buttons.forEach((btn, i) => {
+    const pressed = btn.pressed || btn.value > 0.5;
+    const wasPressed = gpPrevButtons[i] || false;
+    if (pressed && !wasPressed) onGamepadButton(i, inViewer);
+    gpPrevButtons[i] = pressed;
+  });
+}
+
+function applyDeadzone(v) {
+  return Math.abs(v) < GP_DEADZONE ? 0 : v;
+}
+
+function onGamepadButton(index, inViewer) {
+  // Standard gamepad mapping (Xbox / PS layout)
+  // https://w3c.github.io/gamepad/#remapping
+  switch (index) {
+    case 0:  // A / Cross — select highlighted seat or dim toggle in viewer
+      if (inViewer) toggleDim();
+      break;
+    case 1:  // B / Circle — close viewer / back
+      if (inViewer) closeViewer();
+      break;
+    case 4:  // LB / L1 — previous seat
+      navigate(-1);
+      break;
+    case 5:  // RB / R1 — next seat
+      navigate(1);
+      break;
+    case 8:  // Select / Share — toggle minimap
+      if (inViewer) {
+        $minimap.classList.contains('hidden') ? showMinimap() : hideMinimap();
+      }
+      break;
+    case 12: // D-pad up — navigate prev row (prev seat)
+      navigate(-1);
+      break;
+    case 13: // D-pad down — navigate next row (next seat)
+      navigate(1);
+      break;
+    case 14: // D-pad left — previous seat
+      navigate(-1);
+      break;
+    case 15: // D-pad right — next seat
+      navigate(1);
+      break;
+  }
 }

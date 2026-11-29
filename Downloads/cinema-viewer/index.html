@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Kinosaal — Sitzplatzauswahl</title>
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -55,6 +58,15 @@
         </div>
       </div>
       <button id="btn-minimap" class="hidden" title="Sitzplan anzeigen">⊞</button>
+
+      <!-- Touch look joystick — only visible on touch devices in 3D view -->
+      <div id="look-joystick" class="hidden">
+        <div id="look-joystick-ring"></div>
+        <div id="look-joystick-thumb"></div>
+      </div>
+
+      <!-- Gamepad connected indicator -->
+      <div id="gamepad-indicator" class="hidden" title="Gamepad verbunden">🎮</div>
     </div>
 
     <div id="viewer-footer">

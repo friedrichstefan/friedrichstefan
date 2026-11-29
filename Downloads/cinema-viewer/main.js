@@ -7,7 +7,7 @@ const MODEL_FILE  = 'cinema_hall.glb';
 const SEATS_FILE  = 'seats.json';
 let SCREEN_CENTER = new THREE.Vector3(0, 3.7, -0.05);
 const EYE_HEIGHT  = 1.15;
-const ANIM_SEC    = 1.0;
+const ANIM_SEC    = 1.6;
 const MAX_LOOK    = 0.6;
 
 // ── Video state ───────────────────────────────────────────────────────────────
@@ -219,27 +219,45 @@ function onSeatClick(id) {
   $selectionBar.classList.remove('hidden');
   updateViewerInfo(seat);
 
-  // ── Cinematic transition: seat plan folds away → 3D fades in → camera flies in ──
-  // Phase 1 (0ms): place camera overhead before viewer becomes visible
+  // ── Cinematic transition: seat plan zooms in → folds away → 3D fades in → camera flies in from behind ──
+
+  // Phase 1 (0ms): zoom seat map toward clicked seat via CSS transform
+  if (selBtn) {
+    const mapRect  = $seatMap.getBoundingClientRect();
+    const btnRect  = selBtn.getBoundingClientRect();
+    const btnCx    = btnRect.left + btnRect.width  / 2;
+    const btnCy    = btnRect.top  + btnRect.height / 2;
+    const mapCx    = mapRect.left + mapRect.width  / 2;
+    const mapCy    = mapRect.top  + mapRect.height / 2;
+    const dx = (mapCx - btnCx) * 0.4;
+    const dy = (mapCy - btnCy) * 0.4;
+    $seatPanel.style.transition = 'transform 0.45s cubic-bezier(.4,0,.2,1), opacity 0.6s ease';
+    $seatPanel.style.transform  = `perspective(1200px) scale(1.35) translate(${dx}px, ${dy}px)`;
+  }
+
+  // Phase 2 (380ms): place camera behind the hall before viewer appears
   if (glbLoaded) {
-    const overhead = new THREE.Vector3(seat.position.x, seat.position.y + 12, seat.position.z + 6);
-    camera.position.copy(overhead);
+    const behindZ = -22;
+    camera.position.set(seat.position.x * 0.3, EYE_HEIGHT + 1.5, behindZ);
     camera.lookAt(SCREEN_CENTER);
     controls.target.copy(SCREEN_CENTER);
   }
 
-  // Phase 2 (0ms): seat panel tilts/zooms away
-  $seatPanel.classList.add('fly-away');
+  // Phase 3 (420ms): seat panel tilts/zooms away
+  setTimeout(() => {
+    $seatPanel.style.transition = '';
+    $seatPanel.classList.add('fly-away');
+  }, 380);
 
-  // Phase 3 (300ms): 3D viewer fades in, minimap button appears
+  // Phase 4 (680ms): 3D viewer fades in, minimap button appears
   setTimeout(() => {
     $viewerPanel.classList.add('visible');
     $btnMinimap.classList.remove('hidden');
     syncMinimapSelection();
     onResize();
-  }, 300);
+  }, 680);
 
-  // Phase 4 (700ms): camera flies to seat
+  // Phase 5 (950ms): camera flies from behind through hall to seat
   setTimeout(() => {
     if (glbLoaded) {
       if (dimTimer) { clearTimeout(dimTimer); dimTimer = null; }
@@ -612,6 +630,7 @@ function closeViewer() {
   hideMinimap();
   $btnMinimap.classList.add('hidden');
   setTimeout(() => {
+    $seatPanel.style.transform = '';
     $seatPanel.classList.remove('fly-away');
   }, 150);
   if (videoEl) { videoEl.pause(); }

@@ -10,6 +10,40 @@ const EYE_HEIGHT  = 1.15;
 const ANIM_SEC    = 1.6;
 const MAX_LOOK    = 0.6;
 
+// ── API integration (icinema-seat-mgmt backend) ───────────────────────────────
+// Set API_BASE and SHOWTIME_ID to load live seat data from the backend.
+// When null, falls back to local seats.json.
+// Example: const API_BASE = 'http://localhost:8000'; const SHOWTIME_ID = '<uuid>';
+let API_BASE    = null;
+let SHOWTIME_ID = null;
+
+// Map API SeatWithStatus → internal seat format used by this viewer.
+// API:   { id, row, number, seat_type: 'standard'|'vip'|'accessible', status: 'available'|'reserved'|'sold' }
+// Local: { id, row, number, type: 'standard'|'wheelchair', view: 'free'|'partial'|'blocked', position }
+function normalizeSeat(apiSeat) {
+  const typeMap   = { standard: 'standard', vip: 'standard', accessible: 'wheelchair' };
+  const viewMap   = { available: 'free', reserved: 'partial', sold: 'blocked' };
+  return {
+    id:       apiSeat.id,
+    row:      apiSeat.row,
+    number:   apiSeat.number,
+    type:     typeMap[apiSeat.seat_type]  ?? 'standard',
+    view:     viewMap[apiSeat.status]     ?? 'free',
+    // 3D position not provided by the API — the viewer falls back to seat-node matching by id
+    position: apiSeat.position ?? { x: 0, y: 0, z: 0 },
+  };
+}
+
+async function loadSeats() {
+  if (API_BASE && SHOWTIME_ID) {
+    const r = await fetch(`${API_BASE}/api/showtimes/${SHOWTIME_ID}/seats`);
+    if (!r.ok) throw new Error(`API ${r.status}`);
+    const data = await r.json();
+    return (data.seats ?? data).map(normalizeSeat);
+  }
+  return fetchJSON(SEATS_FILE);
+}
+
 // ── Video state ───────────────────────────────────────────────────────────────
 let videoEl         = null;
 let videoTexture    = null;
@@ -101,7 +135,7 @@ async function init() {
   load3D(); // fire-and-forget, don't await
 
   try {
-    seatsData = await fetchJSON(SEATS_FILE);
+    seatsData = await loadSeats();
   } catch (e) {
     return showError(`Seats konnten nicht geladen werden: ${e.message}`);
   }
@@ -126,6 +160,13 @@ function applySelectedFilm() {
       currentVideo    = film.video;
       const $sel = document.getElementById('video-select');
       if ($sel) $sel.value = currentVideo;
+    }
+    // Wire up real API if a showtime ID was passed from the lobby
+    if (film.showtimeId) {
+      SHOWTIME_ID = film.showtimeId;
+      // API base can be injected via a meta tag: <meta name="api-base" content="http://...">
+      const metaApi = document.querySelector('meta[name="api-base"]');
+      if (metaApi) API_BASE = metaApi.getAttribute('content');
     }
   } catch (_) {}
 }

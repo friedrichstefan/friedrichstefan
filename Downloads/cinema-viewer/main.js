@@ -89,6 +89,9 @@ const $gamepadIndicator = document.getElementById('gamepad-indicator');
 init();
 
 async function init() {
+  // Apply film selection from lobby (film-select.html)
+  applySelectedFilm();
+
   // Start loading 3D in background immediately
   setup3DRenderer();
   setupLights();
@@ -107,6 +110,24 @@ async function init() {
   $btnMinimap.addEventListener('click', showMinimap);
   $minimapClose.addEventListener('click', hideMinimap);
   $loading.classList.add('hidden');
+}
+
+function applySelectedFilm() {
+  try {
+    const raw = sessionStorage.getItem('selectedFilm');
+    if (!raw) return;
+    const film = JSON.parse(raw);
+    // Update seat panel header
+    const $hallFilm = document.getElementById('hall-film');
+    if ($hallFilm && film.title) $hallFilm.textContent = film.title;
+    // Set the initial video to the selected film
+    if (film.video && VIDEOS.includes(film.video)) {
+      currentVideoIdx = VIDEOS.indexOf(film.video);
+      currentVideo    = film.video;
+      const $sel = document.getElementById('video-select');
+      if ($sel) $sel.value = currentVideo;
+    }
+  } catch (_) {}
 }
 
 // ── Seat SVG icon ─────────────────────────────────────────────────────────────

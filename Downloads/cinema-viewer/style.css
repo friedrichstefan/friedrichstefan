@@ -35,7 +35,9 @@ html, body { width:100%; height:100%; overflow:hidden; background:#1a1a1a; color
 #app {
   position: relative;
   width: 100vw;
+  /* Use dvh (dynamic viewport height) so iOS Safari URL bar doesn't clip content */
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg);
 }
@@ -180,15 +182,35 @@ button.sb svg { display:block; width:100%; height:100%; overflow:visible; }
 /* ── Legend bar ── */
 #legend-bar {
   flex-shrink: 0;
-  padding: 10px 24px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
   border-top: 1px solid #333;
   background: #1a1a1a;
 }
-#legend { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+#legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; flex: 1; }
 .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #aaa; }
+
+/* Back to lobby link */
+#btn-back-lobby {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#btn-back-lobby:hover { background: #1e1e2a; color: var(--text); }
 
 .legend-seat-icon {
   display: inline-block;
@@ -570,7 +592,7 @@ button.msb.sel {
 /* ── Mobile responsive: seat panel ── */
 @media (max-width: 600px) {
   :root {
-    --seat-size: 24px;
+    --seat-size: 22px;
     --seat-gap: 2px;
   }
 
@@ -579,68 +601,108 @@ button.msb.sel {
     touch-action: manipulation;
   }
 
+  /* Seat panel scroll: allow horizontal scroll for wide seat maps */
   #seat-panel-scroll {
-    padding: 16px 10px 8px;
-  }
-
-  #hall-stage {
-    border-radius: 10px;
-  }
-
-  #screen-banner-inner {
-    padding: 12px 16px 16px;
-  }
-  #screen-banner-title { font-size: 16px; }
-
-  .row-label { width: 14px; font-size: 9px; }
-  .aisle-gap { width: 10px; }
-
-  #legend-bar { padding: 8px 10px; }
-  #legend { gap: 10px; }
-  .legend-item { font-size: 11px; gap: 5px; }
-
-  /* Selection bar stacked on mobile */
-  #selection-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 8px 14px;
-    gap: 6px;
-  }
-
-  /* ── Viewer header: stack on mobile ── */
-  #viewer-header {
-    flex-direction: column;
+    padding: 12px 0 8px;
     align-items: stretch;
-    gap: 6px;
-    padding: 8px 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
-  #viewer-seat-label { font-size: 12px; text-align: center; }
-  #viewer-controls {
-    flex-wrap: wrap;
-    gap: 4px;
-    justify-content: center;
-  }
-  .ctrl-btn { padding: 7px 10px; font-size: 13px; }
-  .icon-btn { padding: 7px 14px; font-size: 18px; }
-  select.ctrl-btn { max-width: 130px; }
 
-  /* ── Viewer footer: compact on mobile ── */
-  .footer-row-stats { flex-wrap: wrap; }
-  .footer-stat {
-    padding: 6px 8px;
-    flex: 1 0 20%;
+  /* Hall stage: full width, no max-width constraint on mobile */
+  #hall-stage {
+    border-radius: 0;
+    min-width: min-content;
+    width: 100%;
+    box-shadow: none;
   }
-  .fs-val { font-size: 13px; }
+
+  #screen-banner {
+    margin: 0;
+  }
+  #screen-banner-inner {
+    padding: 10px 12px 14px;
+    clip-path: polygon(2% 0%, 98% 0%, 100% 100%, 0% 100%);
+  }
+  #screen-banner-title { font-size: 15px; }
+  #screen-banner-sub   { font-size: 10px; }
+
+  #seat-map { padding: 0 8px; }
+  .row-wrap { gap: 4px; }
+  .row-label { width: 12px; font-size: 9px; }
+  .aisle-gap { width: 8px; }
+
+  /* Legend bar: horizontal scroll if many items */
+  #legend-bar {
+    padding: 6px 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #legend { gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
+  .legend-item { font-size: 10px; gap: 4px; }
+  .legend-seat-icon { width: 16px; height: 16px; }
+
+  /* Back-to-lobby button */
+  #btn-back-lobby { font-size: 11px; padding: 4px 8px; }
+
+  /* Selection bar compact */
+  #selection-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  #sel-id   { font-size: 13px; }
+  #sel-meta { font-size: 11px; }
+
+  /* ── Viewer header: single compact row on mobile ── */
+  #viewer-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  #viewer-seat-label {
+    font-size: 11px;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  #viewer-controls {
+    flex-wrap: nowrap;
+    gap: 3px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -webkit-scrollbar: none;
+  }
+  #viewer-controls::-webkit-scrollbar { display: none; }
+  .ctrl-btn { padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+  .icon-btn { padding: 6px 12px; font-size: 16px; }
+  /* Hide video select on mobile to save space (accessible via minimap) */
+  #video-select { display: none; }
+  .ctrl-divider:first-of-type { display: none; }
+
+  /* ── Viewer footer: show only FOV, collapse stats into 2 columns ── */
+  .footer-row-stats {
+    flex-wrap: wrap;
+  }
+  .footer-stat {
+    padding: 4px 8px;
+    flex: 1 0 33%;
+  }
+  .footer-stat:last-child { border-right: none; }
+  .fs-label { font-size: 9px; }
+  .fs-val   { font-size: 13px; }
+  .footer-row-fov { padding: 5px 10px; }
 
   /* ── Minimap: larger touch targets ── */
-  #minimap { width: 220px; }
-  button.msb {
-    width: 15px;
-    height: 13px;
-  }
-
-  /* ── Minimap button: bigger tap target ── */
-  #btn-minimap { width: 44px; height: 44px; font-size: 20px; }
+  #minimap { width: min(90vw, 220px); bottom: 56px; left: 10px; }
+  button.msb { width: 14px; height: 12px; }
+  #btn-minimap { width: 44px; height: 44px; font-size: 20px; bottom: 10px; left: 10px; }
 
   /* Show joystick on touch devices */
   #look-joystick { display: block; }

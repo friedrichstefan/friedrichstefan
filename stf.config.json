@@ -1,0 +1,37 @@
+{
+  "login": "friedrichstefan",
+  "repo": "friedrichstefan/friedrichstefan",
+  "displayName": "Stefan Friedrich",
+  "symbol": "STF",
+  "exchangeName": "Commit Strasse",
+  "listingPrice": 100,
+  "baseline30": 20,
+  "pullToFairValue": 0.2,
+  "impactPerShare": 0,
+  "circuit": 0.1,
+  "tick": 0.05,
+  "maxQty": 0,
+  "whaleQty": 999,
+  "startingCash": 0,
+  "cooldownMinutes": 0,
+  "dividendPerMergedPR": 0,
+  "allowOwnerTrading": false,
+  "backfillSessions": 70,
+  "chartSessions": 80,
+  "keepCandles": 400,
+  "market": {
+    "utcOffsetMinutes": 60,
+    "open": "09:00",
+    "close": "17:30",
+    "holidays": []
+  },
+  "city": {
+    "maxBuildings": 40,
+    "buildingBase": 25,
+    "buildingStep": 5,
+    "treeEvery": 20,
+    "maxTrees": 120,
+    "unlock": { "darshini": 100, "autos": 300, "buses": 500, "planes": 99999 },
+    "soudha": { "start": 800, "done": 1500 }
+  }
+}

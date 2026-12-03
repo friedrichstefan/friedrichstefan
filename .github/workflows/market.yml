@@ -1,0 +1,64 @@
+name: Commit Strasse
+
+on:
+  # GitHub can delay or skip scheduled runs, so the bells have backups. Any run catches up on a
+  # missed bell, and a run with nothing to do makes no commit.
+  schedule:
+    - cron: "47 7 * * 1-5" # 09:17 CET (UTC+1), just after the opening bell
+    - cron: "17,47 8-14 * * 1-5" # every 30 min, 09:47 to 15:17 CET
+    - cron: "3 15 * * 1-5" # 16:03 CET, backup closing bell
+    # Commit City's sky follows Mannheim's, so redraw it as the light changes, every day
+    - cron: "5 4 * * *" # 05:05 CET, dawn
+    - cron: "35 5 * * *" # 06:35 CET, morning
+    - cron: "20 15 * * *" # 16:20 CET, dusk
+    - cron: "35 17 * * *" # 18:35 CET, night
+  # Redraw right away when the market code or config changes.
+  push:
+    branches: [main]
+    paths: [".github/workflows/market.yml", "scripts/**", "stf.config.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the redrawn profile
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One tick at a time
+    concurrency:
+      group: commit-strasse
+      cancel-in-progress: false
+    env:
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run the market and push
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            node scripts/tick.js
+            git add README.md assets data views
+            if git diff --cached --quiet; then
+              echo "Nothing changed."
+              exit 0
+            fi
+            git commit --quiet --file .stf/commit-message.txt
+            if git push --quiet origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            echo "Push rejected (the branch moved). Replaying the tick on the new tip."
+            git fetch --quiet origin "$BRANCH"
+            git reset --quiet --hard "origin/$BRANCH"
+          done
+          exit 1

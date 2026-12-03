@@ -329,6 +329,7 @@ export function commitStreet(geo, v, p, stations) {
 
   // Canopies, signs and the LED price board go over the trains
   const signText = 'COMMIT STRASSE';
+  const signW = width(signText, 9.5, 0.6) + 22;
   const signX = (cs.x0 + cs.x1) / 2 - signW / 2 + depth / 2;
   const signY = canopyBottom - rise - 17;
   const quote = `${v.cfg.symbol} ${euros(v.price)} ${arrow(v.changePct)} ${signed(v.changePct)}%`;

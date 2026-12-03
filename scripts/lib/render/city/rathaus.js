@@ -110,7 +110,7 @@ export const FESTIVE_CSS = '.bulbs{animation:bulbs 1.2s steps(1) infinite}@keyfr
 
 /** Where the town hall stands and how far along it is. Returns what goes in the mid layer. */
 export function rathaus(cx, plan, p, { lightsOn = false } = {}) {
-  const { built, start, done } = plan.rathaus;
+  const { built, start, done } = plan.soudha;
   const finished = built >= 1;
   // Floodlit when finished (warm light on granite at night); otherwise lit like everything else
   const raw = p.raw;
@@ -175,7 +175,7 @@ export function rathaus(cx, plan, p, { lightsOn = false } = {}) {
 
 /** The site board: what's being built and how far along it is. */
 function siteBoard(cx, plan, p) {
-  const { built, start, done } = plan.rathaus;
+  const { built, start, done } = plan.soudha;
   const out = [];
   const pct = Math.round(built * 100);
   const status = built > 0 ? `${pct}% BUILT · OPENS AT ${done.toLocaleString('de-DE')}` : `WORK STARTS AT ${start.toLocaleString('de-DE')}`;

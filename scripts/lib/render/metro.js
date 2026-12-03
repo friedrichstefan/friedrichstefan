@@ -328,8 +328,7 @@ export function commitStreet(geo, v, p, stations) {
   ['gl', 'gm', 'gr'].forEach((id, k) => line.push(`<use href="#${id}" x="${n(greenX + k * PITCH)}" y="${RAIL - FAR.dy}"/>`));
 
   // Canopies, signs and the LED price board go over the trains
-  const signText = 'COMMIT STREET';
-  const signW = width(signText, 9.5, 0.6) + 22;
+  const signText = 'COMMIT STRASSE';
   const signX = (cs.x0 + cs.x1) / 2 - signW / 2 + depth / 2;
   const signY = canopyBottom - rise - 17;
   const quote = `${v.cfg.symbol} ${euros(v.price)} ${arrow(v.changePct)} ${signed(v.changePct)}%`;
@@ -423,7 +422,7 @@ export const FADE = `.fade{animation:fade ${DURATION}s linear infinite}@keyframe
 export function routeMap(weeks, stations, p, { top, height, lineY, w = W }) {
   const weekTotals = weeks.map((wk) => wk.days.reduce((sum, d) => sum + d.c, 0));
   const maxWeek = Math.max(1, ...weekTotals);
-  const signText = 'COMMIT STREET';
+  const signText = 'COMMIT STRASSE';
   const sx0 = 36;
   const slot = (w - 70 - sx0) / weeks.length;
   const sx = (u) => sx0 + (u + 0.5) * slot;

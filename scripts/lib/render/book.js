@@ -1,6 +1,6 @@
 import { svg, panel, text, label, avatar, truncate, ROUND_CLIP } from './common.js';
 import { changeColor } from './theme.js';
-import { rupees, signed, pct } from '../money.js';
+import { euros, signed, pct } from '../money.js';
 import { fmtClock, fmtDate, fmtDay, marketClock } from '../time.js';
 import { netWorth } from '../engine.js';
 
@@ -21,7 +21,7 @@ export function book(v, theme, avatars) {
   parts.push(label(L, 34, 'TOP SHAREHOLDERS', theme));
   parts.push(label(mid - 24, 34, `${v.investors} INVESTOR${v.investors === 1 ? '' : 'S'}`, theme, { weight: 400, anchor: 'end', fill: theme.faint }));
   parts.push(label(R, 34, 'TRADE TAPE', theme));
-  parts.push(label(W - 24, 34, 'TIMES IN IST', theme, { weight: 400, anchor: 'end', fill: theme.faint }));
+  parts.push(label(W - 24, 34, 'TIMES IN CET', theme, { weight: 400, anchor: 'end', fill: theme.faint }));
   parts.push(`<line x1="${mid}" y1="20" x2="${mid}" y2="${H - 20}" stroke="${theme.border}"/>`);
 
   // Shareholders
@@ -47,13 +47,13 @@ export function book(v, theme, avatars) {
     const buy = t.side === 'buy';
     parts.push(text(R, y + 13, day === today ? fmtClock(t.t, cfg.market) : fmtDate(day), { size: 11, fill: theme.muted }));
     parts.push(text(R + 54, y + 13, buy ? 'BUY' : 'SELL', { size: 11, weight: 700, fill: buy ? theme.up : theme.down }));
-    parts.push(text(R + 94, y + 13, `${t.qty} @ ${rupees(t.px)}`, { size: 12 }));
+    parts.push(text(R + 94, y + 13, `${t.qty} @ ${euros(t.px)}`, { size: 12 }));
     if (t.amo) parts.push(label(R + 212, y + 12, 'AMO', theme, { weight: 400, fill: theme.faint }));
     parts.push(text(W - 24, y + 13, `@${truncate(t.login, 15)}`, { size: 12, anchor: 'end', fill: theme.muted }));
   });
 
   // Footer line: what happens to an order placed right now
-  const opens = `${cfg.market.open} IST on ${fmtDay(v.nextOpen ?? v.state.listedOn)}`;
+  const opens = `${cfg.market.open} CET on ${fmtDay(v.nextOpen ?? v.state.listedOn)}`;
   const note = v.open
     ? 'Market is open. Orders go through within a minute.'
     : v.amo.length
@@ -63,6 +63,6 @@ export function book(v, theme, avatars) {
   parts.push(text(24, H - 14, note, { size: 11, fill: theme.muted }));
 
   const leader = top[0] ? `Largest shareholder: @${top[0].login} with ${top[0].shares} shares.` : 'No shareholders yet.';
-  const lastFill = fills[0] ? ` Last trade: ${fills[0].side} ${fills[0].qty} at ${rupees(fills[0].px)}.` : '';
+  const lastFill = fills[0] ? ` Last trade: ${fills[0].side} ${fills[0].qty} at ${euros(fills[0].px)}.` : '';
   return svg({ w: W, h: H, theme, defs: ROUND_CLIP, body: parts.join(''), title: `${leader}${lastFill} ${note}` });
 }

@@ -1,0 +1,144 @@
+# System
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+.Trash/
+
+# IDE & Editors
+.vscode/
+.cursor/
+.idea/
+.vscode-shared/
+*.swp
+*.swo
+.storybook/
+
+# Shell & SSH
+.zsh_history
+.zsh_sessions/
+.zshrc
+.ssh/
+
+# Application configs
+.claude-code-gui/
+.claude.json
+.claude/
+.cline/
+.copilot/
+.continue/
+.config/
+
+# Development tools
+.gradle/
+.dart-tool/
+.flutter
+.hdb/
+.ui5/
+.lemminx/
+.fioritools/
+
+# Package managers
+.npm/
+.npmrc
+.gem/
+.local/
+.cocoapods/
+
+# Caches & logs
+.cache/
+.matplotlib/
+.mono/
+.SAP/
+.agency-agents/
+.aicore/
+.cf/
+.cisco/
+.cds-services.json
+.emulator_console_auth_token
+.gitconfig
+.homebrew/
+.joule-desktop/
+.kickbacks/
+.swiftbar/
+.swiftpm/
+.vibe-ads/
+.yalc/
+.viminfo
+
+# Root level files
+*.p12
+*.key
+*.log
+*.m3u
+# *.js  # removed — scripts/ needs .js files tracked
+*.html
+/worker.js
+/webradio.m3u
+/trading_bot.log
+/claude-code-homeassistant-setup.txt
+/notebooklm-config.json
+/hai-watch.sh
+/nas_network_test.sh
+/boolesche-funktion.html
+/bubblesort.html
+/exam_debugger.html
+/java_klausur_loesungen.html
+/java_layouts_vergleich.html
+/logikgatter.html
+/movie_management_ui_preview.html
+/vscode-joule-mcp-guide.html
+
+# Directories
+/2.Semester_DHBW_WWISEB25/
+/404.html
+/503.html
+/API_TESTER/
+/Applications/
+/Archive/
+/DHBW/
+/DaVinci\ Resolve\ Media/
+/Davinci\ Resolve/
+/Desktop/
+/Documents/
+/Downloads/
+/Goodnotes\ Karteikarten/
+/Grundlagen\ der\ IT/
+/IdeaProjects/
+/Jans\ Drehbuch/
+/Library/
+/Mathe\ Spickzettel/
+/Movies/
+/Music/
+/Nele.pages
+/Obsidian/
+/Pictures/
+/Programmieren\ 2/
+/Projects/
+/Public/
+/Rechtarbeit_Deliktsrecht/
+/SAP\ OpenSource/
+/Scar's\ LinkedIn\ Profile\ PPK\ EiWo.key
+/Scientific-Paper-POC/
+/Share/
+/Stefan/
+/Steuersicht/
+/TalentCompass-ScientificPapers/
+/Webseite_friedrich-familie.eu/
+/Webseitefriedrich-stefan.de/
+/Xcode/
+/cloudflare-404/
+/deltacore-labs/
+/docs/
+/mcp-abap-adt/
+/sap-ai-proxy/
+/scientific-paper-Responsible-Vibe-Coding/
+/workspace_adt/
+/CFUserTextEncoding
+
+# Keep only the actual project
+!/homeassistant-ai/
+
+# commit-city-stf
+node_modules/
+*.local

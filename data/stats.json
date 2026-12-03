@@ -1,37 +1,27 @@
 {
-  "source": "graphql",
+  "source": "public",
   "login": "friedrichstefan",
   "name": "Stefan",
-  "avatarUrl": "https://avatars.githubusercontent.com/u/247634500?u=13d3d03367b010b6783fbc3ed4b7ddc41057c710&v=4",
+  "avatarUrl": "https://avatars.githubusercontent.com/u/247634500?v=4",
   "followers": 4,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 23,
+  "mergedPRs": 9,
   "languages": [
     {
       "name": "HTML",
       "color": "#e34c26",
-      "size": 366177
+      "size": 20230
     },
     {
       "name": "TypeScript",
       "color": "#3178c6",
-      "size": 302034
+      "size": 226
     },
     {
       "name": "JavaScript",
       "color": "#f1e05a",
-      "size": 177642
-    },
-    {
-      "name": "CSS",
-      "color": "#663399",
-      "size": 57873
-    },
-    {
-      "name": "Python",
-      "color": "#3572A5",
-      "size": 5280
+      "size": 37
     }
   ],
   "calendar": [
@@ -1141,11 +1131,11 @@
     },
     {
       "d": "2026-09-02",
-      "c": 0
+      "c": 1
     },
     {
       "d": "2026-09-03",
-      "c": 2
+      "c": 1
     },
     {
       "d": "2026-09-04",
@@ -1505,44 +1495,30 @@
     },
     {
       "d": "2026-12-02",
-      "c": 0
+      "c": 1
     },
     {
       "d": "2026-12-03",
-      "c": 4
+      "c": 3
+    }
+  ],
+  "stations": [
+    {
+      "name": "dhbw-lernportal",
+      "color": "#8b949e",
+      "stars": 0,
+      "commits": null,
+      "week": "2026-07-12"
+    },
+    {
+      "name": "2028Platform-website",
+      "color": "#8b949e",
+      "stars": 0,
+      "commits": null,
+      "week": "2026-11-15"
     }
   ],
   "posts": [],
-  "stations": [
-    {
-      "name": "safari-ai-agent",
-      "color": "#f1e05a",
-      "stars": 0,
-      "commits": 6,
-      "week": "2026-06-14"
-    },
-    {
-      "name": "Linio-Mannheim-OEPNV",
-      "color": "#F05138",
-      "stars": 1,
-      "commits": 62,
-      "week": "2026-08-23"
-    },
-    {
-      "name": "portal-ui-lib",
-      "color": "#3178c6",
-      "stars": 1,
-      "commits": 2,
-      "week": "2026-08-23"
-    },
-    {
-      "name": "AdBlockerList",
-      "color": "#89e051",
-      "stars": 0,
-      "commits": 1,
-      "week": "2026-09-20"
-    }
-  ],
   "lifetime": {
     "total": 117,
     "since": 2025
@@ -1614,5 +1590,5 @@
       "merged": "2026-11-18"
     }
   ],
-  "fetchedAt": "2026-12-03T11:02:03.963Z"
+  "fetchedAt": "2026-12-03T11:02:47.871Z"
 }

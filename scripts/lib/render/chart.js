@@ -32,7 +32,7 @@ export function chart(v, theme) {
   const values = candles.flatMap((k) => [k.h, k.l, k.fv ?? k.l]).concat(v.price);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const pad = Math.max((hi - lo) * 0.08, cfg.tickPaise * 10);
+  const pad = Math.max((hi - lo) * 0.08, cfg.tickCents * 10);
   const yMin = lo - pad;
   const yMax = hi + pad;
   const y = (p) => Y1 - ((p - yMin) / (yMax - yMin)) * (Y1 - Y0);

@@ -1,20 +1,22 @@
 {
   "version": 1,
   "listedOn": "2026-12-03",
-  "price": 7620,
+  "price": 7810,
   "prevClose": 7620,
   "ath": 12440,
   "session": {
     "date": "2026-12-08",
-    "status": "open",
+    "status": "closed",
     "o": 7620,
-    "h": 7620,
+    "h": 7810,
     "l": 7620,
     "v": 0,
     "trades": 0,
-    "flags": []
+    "flags": [],
+    "c": 7810,
+    "fv": 8565
   },
-  "nextOpen": null,
+  "nextOpen": "2026-12-09",
   "candles": [
     {
       "d": "2026-08-27",
@@ -742,12 +744,25 @@
       "c": 7620,
       "v": 0,
       "fv": 7960
+    },
+    {
+      "d": "2026-12-08",
+      "o": 7620,
+      "h": 7810,
+      "l": 7620,
+      "c": 7810,
+      "v": 0,
+      "fv": 8565
     }
   ],
   "holders": {},
   "amo": [],
   "tape": [],
   "news": [
+    {
+      "t": "2026-12-08T17:05:54.084Z",
+      "text": "Closing bell: €STF €78.10 ▲ +2.49%, fair value €85.65"
+    },
     {
       "t": "2026-12-07T17:28:00.580Z",
       "text": "Closing bell: €STF €76.20 ▲ +1.13%, fair value €79.60"
@@ -771,5 +786,5 @@
     "source": "graphql",
     "perShare": 0
   },
-  "updatedAt": "2026-12-08T15:23:14.718Z"
+  "updatedAt": "2026-12-08T17:05:54.084Z"
 }

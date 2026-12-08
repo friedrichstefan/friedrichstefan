@@ -6,7 +6,7 @@
   "followers": 4,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 26,
+  "mergedPRs": 28,
   "languages": [
     {
       "name": "JavaScript",
@@ -1501,7 +1501,7 @@
     },
     {
       "d": "2026-12-08",
-      "c": 0
+      "c": 2
     }
   ],
   "posts": [],
@@ -1533,10 +1533,17 @@
       "stars": 0,
       "commits": 1,
       "week": "2026-09-20"
+    },
+    {
+      "name": "2028Platform-website",
+      "color": "#3178c6",
+      "stars": 0,
+      "commits": 1,
+      "week": "2026-12-06"
     }
   ],
   "lifetime": {
-    "total": 117,
+    "total": 119,
     "since": 2025
   },
   "repoList": [
@@ -1547,7 +1554,7 @@
       "pushed": "2026-11-20",
       "created": "2026-11-20",
       "size": 226,
-      "commits": 0
+      "commits": 1
     },
     {
       "name": "dhbw-lernportal",
@@ -1604,7 +1611,12 @@
       "repo": "DHBW-Mannheim-WI2025SEB-Themen",
       "number": 6,
       "merged": "2026-11-18"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 1,
+      "merged": "2026-12-08"
     }
   ],
-  "fetchedAt": "2026-12-08T04:00:23.166Z"
+  "fetchedAt": "2026-12-08T15:23:14.718Z"
 }

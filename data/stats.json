@@ -6,7 +6,7 @@
   "followers": 4,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 52,
+  "mergedPRs": 60,
   "languages": [
     {
       "name": "JavaScript",
@@ -1509,7 +1509,7 @@
     },
     {
       "d": "2026-12-10",
-      "c": 0
+      "c": 4
     }
   ],
   "posts": [],
@@ -1546,7 +1546,7 @@
       "name": "2028Platform-website",
       "color": "#3178c6",
       "stars": 0,
-      "commits": 9,
+      "commits": 11,
       "week": "2026-12-06"
     },
     {
@@ -1558,7 +1558,7 @@
     }
   ],
   "lifetime": {
-    "total": 150,
+    "total": 154,
     "since": 2025
   },
   "repoList": [
@@ -1569,7 +1569,7 @@
       "pushed": "2026-11-20",
       "created": "2026-11-20",
       "size": 226,
-      "commits": 9
+      "commits": 11
     },
     {
       "name": "dhbw-lernportal",
@@ -1583,39 +1583,9 @@
   ],
   "prs": [
     {
-      "repo": "Linio-Mannheim-OEPNV",
-      "number": 1,
-      "merged": "2026-03-24"
-    },
-    {
-      "repo": "Linio-Mannheim-OEPNV",
-      "number": 2,
-      "merged": "2026-05-07"
-    },
-    {
-      "repo": "Linio-Mannheim-OEPNV",
-      "number": 3,
-      "merged": "2026-05-07"
-    },
-    {
-      "repo": "Linio-Mannheim-OEPNV",
-      "number": 4,
-      "merged": "2026-05-07"
-    },
-    {
-      "repo": "Linio-Mannheim-OEPNV",
-      "number": 5,
-      "merged": "2026-05-07"
-    },
-    {
       "repo": "portal-ui-lib",
       "number": 692,
       "merged": "2026-08-18"
-    },
-    {
-      "repo": "portal-ui-lib",
-      "number": 691,
-      "merged": "2026-08-27"
     },
     {
       "repo": "platform-mesh",
@@ -1676,7 +1646,17 @@
       "repo": "2028Platform-website",
       "number": 22,
       "merged": "2026-12-09"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 24,
+      "merged": "2026-12-10"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 25,
+      "merged": "2026-12-10"
     }
   ],
-  "fetchedAt": "2026-12-09T23:29:18.305Z"
+  "fetchedAt": "2026-12-10T19:30:21.051Z"
 }

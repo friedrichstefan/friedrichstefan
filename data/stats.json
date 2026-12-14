@@ -6,7 +6,7 @@
   "followers": 5,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 69,
+  "mergedPRs": 71,
   "languages": [
     {
       "name": "JavaScript",
@@ -1571,11 +1571,6 @@
   ],
   "prs": [
     {
-      "repo": "platform-mesh",
-      "number": 421,
-      "merged": "2026-10-20"
-    },
-    {
       "repo": "DHBW-Mannheim-WI2025SEB-Themen",
       "number": 6,
       "merged": "2026-11-18"
@@ -1666,5 +1661,5 @@
       "merged": "2026-12-12"
     }
   ],
-  "fetchedAt": "2026-12-14T05:43:17.612Z"
+  "fetchedAt": "2026-12-14T20:40:57.246Z"
 }

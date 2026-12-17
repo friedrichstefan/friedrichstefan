@@ -6,7 +6,7 @@
   "followers": 5,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 71,
+  "mergedPRs": 73,
   "languages": [
     {
       "name": "JavaScript",
@@ -1509,7 +1509,7 @@
     },
     {
       "d": "2026-12-17",
-      "c": 0
+      "c": 1
     }
   ],
   "posts": [],
@@ -1558,7 +1558,7 @@
     }
   ],
   "lifetime": {
-    "total": 170,
+    "total": 171,
     "since": 2025
   },
   "repoList": [
@@ -1583,11 +1583,6 @@
   ],
   "prs": [
     {
-      "repo": "DHBW-Mannheim-WI2025SEB-Themen",
-      "number": 6,
-      "merged": "2026-11-18"
-    },
-    {
       "repo": "2028Platform-website",
       "number": 1,
       "merged": "2026-12-08"
@@ -1595,11 +1590,6 @@
     {
       "repo": "2028Platform-website",
       "number": 2,
-      "merged": "2026-12-09"
-    },
-    {
-      "repo": "contrib-search",
-      "number": 14,
       "merged": "2026-12-09"
     },
     {
@@ -1673,5 +1663,5 @@
       "merged": "2026-12-12"
     }
   ],
-  "fetchedAt": "2026-12-16T23:32:26.312Z"
+  "fetchedAt": "2026-12-17T11:52:38.434Z"
 }

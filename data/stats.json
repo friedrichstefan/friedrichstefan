@@ -6,7 +6,7 @@
   "followers": 5,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 77,
+  "mergedPRs": 93,
   "languages": [
     {
       "name": "JavaScript",
@@ -445,7 +445,7 @@
     },
     {
       "d": "2026-04-02",
-      "c": 1
+      "c": 0
     },
     {
       "d": "2026-04-03",
@@ -973,7 +973,7 @@
     },
     {
       "d": "2026-08-12",
-      "c": 2
+      "c": 1
     },
     {
       "d": "2026-08-13",
@@ -1061,7 +1061,7 @@
     },
     {
       "d": "2026-09-03",
-      "c": 2
+      "c": 1
     },
     {
       "d": "2026-09-04",
@@ -1165,7 +1165,7 @@
     },
     {
       "d": "2026-09-29",
-      "c": 1
+      "c": 0
     },
     {
       "d": "2026-09-30",
@@ -1205,7 +1205,7 @@
     },
     {
       "d": "2026-10-09",
-      "c": 7
+      "c": 5
     },
     {
       "d": "2026-10-10",
@@ -1245,7 +1245,7 @@
     },
     {
       "d": "2026-10-19",
-      "c": 1
+      "c": 0
     },
     {
       "d": "2026-10-20",
@@ -1301,7 +1301,7 @@
     },
     {
       "d": "2026-11-02",
-      "c": 1
+      "c": 0
     },
     {
       "d": "2026-11-03",
@@ -1333,7 +1333,7 @@
     },
     {
       "d": "2026-11-10",
-      "c": 2
+      "c": 1
     },
     {
       "d": "2026-11-11",
@@ -1481,7 +1481,7 @@
     },
     {
       "d": "2026-12-17",
-      "c": 1
+      "c": 2
     },
     {
       "d": "2026-12-18",
@@ -1493,7 +1493,7 @@
     },
     {
       "d": "2026-12-20",
-      "c": 0
+      "c": 20
     }
   ],
   "posts": [],
@@ -1530,7 +1530,7 @@
       "name": "2028Platform-website",
       "color": "#3178c6",
       "stars": 0,
-      "commits": 22,
+      "commits": 37,
       "week": "2026-12-06"
     },
     {
@@ -1542,7 +1542,7 @@
     }
   ],
   "lifetime": {
-    "total": 171,
+    "total": 183,
     "since": 2025
   },
   "repoList": [
@@ -1553,7 +1553,7 @@
       "pushed": "2026-11-20",
       "created": "2026-11-20",
       "size": 226,
-      "commits": 22
+      "commits": 37
     },
     {
       "name": "dhbw-lernportal",
@@ -1566,36 +1566,6 @@
     }
   ],
   "prs": [
-    {
-      "repo": "2028Platform-website",
-      "number": 1,
-      "merged": "2026-12-08"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 2,
-      "merged": "2026-12-09"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 16,
-      "merged": "2026-12-09"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 17,
-      "merged": "2026-12-09"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 18,
-      "merged": "2026-12-09"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 19,
-      "merged": "2026-12-09"
-    },
     {
       "repo": "2028Platform-website",
       "number": 20,
@@ -1645,7 +1615,42 @@
       "repo": "2028Platform-website",
       "number": 30,
       "merged": "2026-12-12"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 31,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 32,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 33,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 34,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 35,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 36,
+      "merged": "2026-12-20"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 37,
+      "merged": "2026-12-20"
     }
   ],
-  "fetchedAt": "2026-12-20T11:04:23.141Z"
+  "fetchedAt": "2026-12-20T19:22:43.909Z"
 }

@@ -6,7 +6,7 @@
   "followers": 5,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 103,
+  "mergedPRs": 106,
   "languages": [
     {
       "name": "JavaScript",
@@ -1501,7 +1501,7 @@
     },
     {
       "d": "2026-12-22",
-      "c": 0
+      "c": 9
     }
   ],
   "posts": [],
@@ -1545,12 +1545,12 @@
       "name": "2028Platform-website",
       "color": "#3178c6",
       "stars": 0,
-      "commits": 49,
+      "commits": 55,
       "week": "2026-12-20"
     }
   ],
   "lifetime": {
-    "total": 198,
+    "total": 207,
     "since": 2025
   },
   "repoList": [
@@ -1561,7 +1561,7 @@
       "pushed": "2026-11-20",
       "created": "2026-11-20",
       "size": 226,
-      "commits": 49
+      "commits": 55
     },
     {
       "name": "dhbw-lernportal",
@@ -1574,16 +1574,6 @@
     }
   ],
   "prs": [
-    {
-      "repo": "2028Platform-website",
-      "number": 24,
-      "merged": "2026-12-10"
-    },
-    {
-      "repo": "2028Platform-website",
-      "number": 25,
-      "merged": "2026-12-10"
-    },
     {
       "repo": "2028Platform-website",
       "number": 26,
@@ -1658,7 +1648,22 @@
       "repo": "2028Platform-website",
       "number": 40,
       "merged": "2026-12-21"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 41,
+      "merged": "2026-12-22"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 42,
+      "merged": "2026-12-22"
+    },
+    {
+      "repo": "2028Platform-website",
+      "number": 43,
+      "merged": "2026-12-22"
     }
   ],
-  "fetchedAt": "2026-12-21T23:47:03.115Z"
+  "fetchedAt": "2026-12-22T11:20:42.269Z"
 }

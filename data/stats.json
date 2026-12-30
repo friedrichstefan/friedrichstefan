@@ -6,7 +6,7 @@
   "followers": 5,
   "repos": 3,
   "stars": 0,
-  "mergedPRs": 111,
+  "mergedPRs": 112,
   "languages": [
     {
       "name": "JavaScript",
@@ -1580,11 +1580,6 @@
   "prs": [
     {
       "repo": "2028Platform-website",
-      "number": 26,
-      "merged": "2026-12-10"
-    },
-    {
-      "repo": "2028Platform-website",
       "number": 27,
       "merged": "2026-12-10"
     },
@@ -1669,5 +1664,5 @@
       "merged": "2026-12-22"
     }
   ],
-  "fetchedAt": "2026-12-30T13:04:57.828Z"
+  "fetchedAt": "2026-12-30T15:35:44.970Z"
 }

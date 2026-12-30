@@ -1,20 +1,22 @@
 {
   "version": 1,
   "listedOn": "2026-12-03",
-  "price": 17820,
+  "price": 18140,
   "prevClose": 17820,
-  "ath": 17820,
+  "ath": 18140,
   "session": {
     "date": "2026-12-30",
-    "status": "open",
+    "status": "closed",
     "o": 17820,
-    "h": 17820,
+    "h": 18140,
     "l": 17820,
     "v": 0,
     "trades": 0,
-    "flags": []
+    "flags": [],
+    "c": 18140,
+    "fv": 19410
   },
-  "nextOpen": null,
+  "nextOpen": "2026-12-31",
   "candles": [
     {
       "d": "2026-08-27",
@@ -859,12 +861,29 @@
       "c": 17820,
       "v": 0,
       "fv": 19410
+    },
+    {
+      "d": "2026-12-30",
+      "o": 17820,
+      "h": 18140,
+      "l": 17820,
+      "c": 18140,
+      "v": 0,
+      "fv": 19410
     }
   ],
   "holders": {},
   "amo": [],
   "tape": [],
   "news": [
+    {
+      "t": "2026-12-30T21:05:14.274Z",
+      "text": "€STF closes at an all-time high"
+    },
+    {
+      "t": "2026-12-30T21:05:14.274Z",
+      "text": "Closing bell: €STF €181.40 ▲ +1.80%, fair value €194.10"
+    },
     {
       "t": "2026-12-29T16:33:01.154Z",
       "text": "€STF closes at an all-time high"
@@ -904,14 +923,6 @@
     {
       "t": "2026-12-23T20:28:01.006Z",
       "text": "Closing bell: €STF €155.30 ▲ +6.66%, fair value €194.10"
-    },
-    {
-      "t": "2026-12-22T20:42:03.839Z",
-      "text": "€STF closes at an all-time high"
-    },
-    {
-      "t": "2026-12-22T20:42:03.839Z",
-      "text": "Closing bell: €STF €145.60 ▲ +9.06%, fair value €194.10"
     }
   ],
   "processed": [],
@@ -920,5 +931,5 @@
     "source": "graphql",
     "perShare": 0
   },
-  "updatedAt": "2026-12-30T11:44:53.768Z"
+  "updatedAt": "2026-12-30T21:05:14.274Z"
 }
